@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import next from "@next/eslint-plugin-next"
 import tanstackQuery from "@tanstack/eslint-plugin-query"
 import tsParser from "@typescript-eslint/parser"
@@ -6,7 +7,14 @@ import tailwindcss from "eslint-plugin-tailwindcss"
 
 export default [
   {
-    ignores: [".next/*", "node_modules/*"],
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "dist/**",
+      ".cache/**",
+      "public/**",
+      "**/*.esm.js",
+    ],
   },
   {
     files: ["**/*.{js,jsx,mjs,cjs,ts,tsx}"],
@@ -24,7 +32,7 @@ export default [
     settings: {
       tailwindcss: {
         callees: ["cn"],
-        config: "tailwind.config.js",
+        config: fileURLToPath(new URL("./tailwind.config.js", import.meta.url)),
       },
       next: {
         rootDir: ["."],

@@ -85,10 +85,10 @@ const device = z.object({
   zone: z.string().nullish(),
   name: z.string(),
   available: z.boolean().optional(),
-  capabilitiesObj: z.record(z.unknown()).nullish(),
+  capabilitiesObj: z.record(z.string(), z.unknown()).nullish(),
 })
 export function deviceTiles(data: unknown) {
-  return Object.entries(z.record(device).parse(data))
+  return Object.entries(z.record(z.string(), device).parse(data))
     .map(([id, item]) => ({
       id,
       name: item.name,

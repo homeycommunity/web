@@ -7,7 +7,7 @@ import { prisma } from "./prisma"
 export const triggerAutoUpdate = async (
   identifier: string,
   version: string,
-  blob: Buffer<ArrayBufferLike>,
+  blob: Buffer<ArrayBuffer>,
   env: string
 ) => {
   const homeyApps = await prisma.homeyApp.findMany({

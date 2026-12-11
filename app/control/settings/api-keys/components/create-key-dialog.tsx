@@ -355,7 +355,7 @@ export function CreateKeyDialog({
                                       disabled={(date: Date) =>
                                         date < new Date()
                                       }
-                                      initialFocus
+                                      autoFocus
                                     />
                                   </PopoverContent>
                                 </Popover>

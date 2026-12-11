@@ -42,7 +42,9 @@ export async function getZones(homeyId: string) {
     const client = await homeyClient(userId, homeyId)
     if (!client) return null
     const { data } = await client.get<unknown>("/zones/zone")
-    return Object.entries(z.record(z.object({ name: z.string() })).parse(data))
+    return Object.entries(
+      z.record(z.string(), z.object({ name: z.string() })).parse(data)
+    )
       .map(([id, zone]) => ({ id, name: zone.name }))
       .sort((left, right) => left.name.localeCompare(right.name))
   } catch {
@@ -121,7 +123,7 @@ export async function getHistory(
     const uri = "homey:device:" + deviceId
     const logs = await client.get<unknown>("/insights/log")
     const options = Object.entries(
-      z.record(z.unknown()).parse(logs.data)
+      z.record(z.string(), z.unknown()).parse(logs.data)
     ).flatMap(([id, raw]) => {
       const log = logSchema.safeParse(raw)
       if (

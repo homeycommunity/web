@@ -46,7 +46,7 @@ async function manager(userId: string, flowHomeyId: string) {
 export async function listFlows(userId: string, homeyId: string) {
   const client = await manager(userId, homeyId)
   const response = await client.get("/flow")
-  return Object.entries(z.record(flowSchema).parse(response.data))
+  return Object.entries(z.record(z.string(), flowSchema).parse(response.data))
     .filter(([, flow]) => canTrigger(flow))
     .map(([id, flow]) => ({ id, name: flow.name }))
 }

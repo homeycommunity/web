@@ -1,5 +1,5 @@
 import { Hono } from "hono"
-import { openAPISpecs } from "hono-openapi"
+import { openAPIRouteHandler } from "hono-openapi"
 import { handle } from "hono/vercel"
 
 import versionRoute from "./_endpoints/app/version"
@@ -38,7 +38,7 @@ app.get(
       )
     }
   },
-  openAPISpecs(app, {
+  openAPIRouteHandler(app, {
     documentation: {
       info: {
         title: "Homey Community Space API",
