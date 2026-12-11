@@ -1,4 +1,3 @@
-import { ApiKey } from "@prisma/client"
 import axios from "axios"
 import { Context } from "hono"
 import { describeRoute } from "hono-openapi"
@@ -15,7 +14,7 @@ export const homeyApps = {
     security: [{ bearerAuth: ["homey:apps"] }],
   }),
   handler: async (c: Context) => {
-    const apiKey = c.get("apiKey") as ApiKey
+    const apiKey = c.get("apiKey") as { userId: string }
     const homey = await prisma.homey.findFirst({
       where: {
         userId: apiKey.userId,
@@ -23,14 +22,11 @@ export const homeyApps = {
       },
     })
 
-    console.log("homey", homey)
-
     const token = await prisma.homeyToken.findFirst({
       where: {
         userId: apiKey.userId,
       },
     })
-    console.log("token", token)
     const sessionToken = decryptToken(
       homey?.sessionToken!,
       token?.encryptionKey!

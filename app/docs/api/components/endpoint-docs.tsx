@@ -225,7 +225,7 @@ export function EndpointDocs({
 
           <div className="p-4">
             <Button
-              variant={testResponse?.error ? "destructive" : "blue"}
+              variant={testResponse?.error ? "destructive" : "default"}
               size="default"
               className={cn(
                 "w-full",

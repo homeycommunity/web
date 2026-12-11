@@ -31,7 +31,7 @@ export function ThemeToggle() {
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="rounded-xl border border-primary/10 bg-primary/5 backdrop-blur-lg"
+        className="rounded-xl border border-primary/10 bg-popover"
       >
         <DropdownMenuItem
           onClick={() => setTheme("light")}

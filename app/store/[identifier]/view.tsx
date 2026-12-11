@@ -106,11 +106,11 @@ export function StoreIdentifierView({
 
   return (
     <section className="container relative min-h-screen">
-      <div className="relative grid items-center gap-10 pb-8 pt-6 md:py-10">
+      <div className="relative grid min-w-0 items-center gap-8 py-10">
         <div className="flex max-w-[980px] flex-col items-start gap-4">
           <div className="flex items-center gap-3">
-            <Package className="size-10 text-blue-500" />
-            <h1 className="animate-text bg-gradient-to-r from-blue-600 via-purple-500 to-teal-400 bg-clip-text text-4xl font-extrabold leading-tight tracking-tighter text-transparent [background-size:200%_auto] md:text-5xl">
+            <Package className="size-10 text-primary" />
+            <h1 className="break-all text-3xl font-bold tracking-tight md:text-4xl">
               {app.name}
             </h1>
           </div>
@@ -134,7 +134,8 @@ export function StoreIdentifierView({
             </Badge>
             {app.versions.length > 1 && (
               <select
-                className="ml-2 rounded border border-primary/20 bg-background px-2 py-1 text-sm"
+                aria-label="App version"
+                className="rounded-lg border bg-card px-3 py-2 text-sm"
                 value={selectedVersion.version}
                 onChange={(e) => {
                   const v = app.versions.find(
@@ -158,7 +159,7 @@ export function StoreIdentifierView({
         </div>
 
         {homeys.length > 0 && (
-          <Card className="border-primary/10 bg-gradient-to-b from-background to-background/80 transition-colors hover:border-blue-500/30">
+          <Card className="border-primary/10 bg-card transition-colors hover:border-primary/40">
             <CardHeader>
               <CardTitle>Installation</CardTitle>
               <CardDescription>
@@ -173,7 +174,6 @@ export function StoreIdentifierView({
                       (_app) => _app.appId === "space.homeycommunity.app"
                     ) ? (
                       <Button
-                        variant="blue"
                         onClick={() => {
                           fetch(
                             "/store/" +
@@ -192,7 +192,6 @@ export function StoreIdentifierView({
                             })
                           })
                         }}
-                        className="bg-gradient-to-r from-blue-600 to-blue-500 transition-all hover:from-blue-500 hover:to-blue-600"
                       >
                         <Download className="mr-2 size-4" />
                         Install on {homey.name} via HCS Companion App
@@ -214,7 +213,6 @@ export function StoreIdentifierView({
                           selectedVersion
                         )
                       }
-                      variant="blue"
                     >
                       <Download className="mr-2 size-4" />
                       Install on{" "}
@@ -230,7 +228,7 @@ export function StoreIdentifierView({
         )}
 
         {homeys.length === 0 && (
-          <Card className="border-blue-500/30 bg-gradient-to-b from-background to-background/80">
+          <Card className="border-primary/40 bg-card">
             <CardHeader>
               <CardTitle>No Homeys Connected</CardTitle>
               <CardDescription>
@@ -248,9 +246,9 @@ export function StoreIdentifierView({
                 <Card
                   key={driver.id}
                   className={
-                    "bg-gradient-to-b from-background to-background/80 hover:border-blue-500/30 transition-colors " +
+                    "bg-card hover:border-primary/40 transition-colors " +
                     (currentDriver?.id === driver.id
-                      ? "border-blue-500/30"
+                      ? "border-primary/40"
                       : "border-primary/10")
                   }
                   onClick={() => {
@@ -278,7 +276,7 @@ export function StoreIdentifierView({
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               {appInfo?.flow?.triggers?.length > 0 && (
-                <Card className="border-primary/10 bg-gradient-to-b from-background to-background/80">
+                <Card className="border-primary/10 bg-card">
                   <CardHeader>
                     <div className="flex items-center gap-2">
                       <BellRing className="size-5 text-orange-500" />
@@ -344,10 +342,10 @@ export function StoreIdentifierView({
               )}
 
               {appInfo?.flow?.conditions?.length > 0 && (
-                <Card className="border-primary/10 bg-gradient-to-b from-background to-background/80">
+                <Card className="border-primary/10 bg-card">
                   <CardHeader>
                     <div className="flex items-center gap-2">
-                      <Settings2 className="size-5 text-blue-500" />
+                      <Settings2 className="size-5 text-primary" />
                       <CardTitle>Conditions</CardTitle>
                     </div>
                     <CardDescription>
@@ -368,7 +366,7 @@ export function StoreIdentifierView({
                         ?.map((condition) => (
                           <div
                             key={condition.id}
-                            className="group space-y-2 rounded-lg border p-4 transition-colors hover:border-blue-500/30"
+                            className="group space-y-2 rounded-lg border p-4 transition-colors hover:border-primary/40"
                           >
                             <h3 className="font-semibold">
                               {condition.title?.en}
@@ -413,7 +411,7 @@ export function StoreIdentifierView({
               )}
 
               {appInfo?.flow?.actions?.length > 0 && (
-                <Card className="border-primary/10 bg-gradient-to-b from-background to-background/80">
+                <Card className="border-primary/10 bg-card">
                   <CardHeader>
                     <div className="flex items-center gap-2">
                       <Play className="size-5 text-green-500" />

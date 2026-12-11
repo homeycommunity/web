@@ -1,9 +1,12 @@
 "use client"
 
+import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useQuery } from "@tanstack/react-query"
 import { addDays, addHours, format } from "date-fns"
 import { CalendarIcon, Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
+import { z } from "zod"
 
 import {
   API_SCOPES,
@@ -26,7 +29,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -46,9 +48,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-import { formSchema, FormValues } from "../types"
+import { formSchema, FormValues, HomeyOption } from "../types"
 
 interface CreateKeyDialogProps {
+  homeys: HomeyOption[]
+  error: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onSubmit: (values: FormValues) => Promise<void>
@@ -65,6 +69,8 @@ const EXPIRY_PRESETS = [
 ] as const
 
 export function CreateKeyDialog({
+  homeys,
+  error,
   open,
   onOpenChange,
   onSubmit,
@@ -76,11 +82,28 @@ export function CreateKeyDialog({
       name: "",
       scopes: [],
       noExpiry: false,
-      expiresAt: null,
+      expiresAt: EXPIRY_PRESETS[0].getDate(),
       expiryPreset: "24h",
     },
   })
 
+  const flowKey = form.watch("scopes").includes("homey:flows")
+  const homey = form.watch("flowHomeyId")
+  const flows = useQuery({
+    queryKey: ["flows", homey],
+    enabled: flowKey && !!homey,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        "/api/flows?homey=" + encodeURIComponent(homey ?? ""),
+        { signal }
+      )
+      if (!response.ok) throw new Error("Cannot load Flows")
+      return z
+        .array(z.object({ id: z.string(), name: z.string() }))
+        .parse(await response.json())
+    },
+  })
   const handleClose = () => {
     onOpenChange(false)
     form.reset()
@@ -105,6 +128,12 @@ export function CreateKeyDialog({
   }
 
   const handleScopeChange = (scope: ApiScope, checked: boolean) => {
+    if (scope === "homey:flows") {
+      form.setValue("scopes", checked ? [scope] : [])
+      form.setValue("flowHomeyId", "")
+      form.setValue("flowId", "")
+      return
+    }
     const currentScopes = form.getValues("scopes")
     let newScopes: ApiScope[]
 
@@ -121,8 +150,8 @@ export function CreateKeyDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+    <Dialog open={open} onOpenChange={isSubmitting ? undefined : onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create API Key</DialogTitle>
           <DialogDescription>
@@ -130,7 +159,21 @@ export function CreateKeyDialog({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form
+            onSubmit={form.handleSubmit((values) => {
+              const preset = EXPIRY_PRESETS.find(
+                (item) => item.value === values.expiryPreset
+              )
+              return onSubmit({
+                ...values,
+                expiresAt:
+                  preset && preset.value !== "custom"
+                    ? preset.getDate()
+                    : values.expiresAt,
+              })
+            })}
+            className="space-y-6"
+          >
             <FormField
               control={form.control}
               name="name"
@@ -161,21 +204,27 @@ export function CreateKeyDialog({
                             className="flex items-center space-x-2"
                             style={{ marginLeft: `${indent}px` }}
                           >
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value?.includes(scope.value)}
-                                onCheckedChange={(checked) => {
-                                  handleScopeChange(scope.value, !!checked)
-                                }}
-                              />
-                            </FormControl>
+                            <Checkbox
+                              id={scope.value}
+                              aria-label={scope.label}
+                              disabled={
+                                flowKey && scope.value !== "homey:flows"
+                              }
+                              checked={field.value?.includes(scope.value)}
+                              onCheckedChange={(checked) => {
+                                handleScopeChange(scope.value, !!checked)
+                              }}
+                            />
                             <div>
-                              <FormLabel className="!mt-0 font-medium">
+                              <label
+                                htmlFor={scope.value}
+                                className="text-sm font-medium"
+                              >
                                 {scope.label}
-                              </FormLabel>
-                              <FormDescription>
+                              </label>
+                              <p className="text-sm text-muted-foreground">
                                 {scope.description}
-                              </FormDescription>
+                              </p>
                             </div>
                           </div>
                         )
@@ -187,6 +236,61 @@ export function CreateKeyDialog({
               />
             </div>
 
+            {flowKey && (
+              <div className="space-y-3">
+                <p className="text-sm">
+                  A Flow key replaces other scopes and can run only the selected
+                  Flow.
+                </p>
+                {homeys.length === 0 ? (
+                  <Link href="/control/homeys" className="underline">
+                    Connect a Homey
+                  </Link>
+                ) : (
+                  <select
+                    className="w-full rounded-md border bg-background p-2"
+                    aria-label="Homey"
+                    value={homey ?? ""}
+                    onChange={(event) => {
+                      form.setValue("flowHomeyId", event.target.value)
+                      form.setValue("flowId", "")
+                    }}
+                  >
+                    <option value="">Choose Homey</option>
+                    {homeys.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name || item.homeyId}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {homey &&
+                  (flows.isPending ? (
+                    <p role="status">Loading Flows…</p>
+                  ) : flows.isError ? (
+                    <Button type="button" onClick={() => flows.refetch()}>
+                      Retry loading Flows
+                    </Button>
+                  ) : flows.data.length === 0 ? (
+                    <p>
+                      No enabled standard Flows with a manual trigger found.
+                    </p>
+                  ) : (
+                    <select
+                      aria-label="Flow"
+                      className="w-full rounded-md border bg-background p-2"
+                      {...form.register("flowId")}
+                    >
+                      <option value="">Choose Flow</option>
+                      {flows.data.map((flow) => (
+                        <option key={flow.id} value={flow.id}>
+                          {flow.name}
+                        </option>
+                      ))}
+                    </select>
+                  ))}
+              </div>
+            )}
             <div>
               <FormLabel className="text-base">Expiration</FormLabel>
               <div className="mt-4 grid gap-4 p-4 border rounded-lg bg-muted/50">
@@ -267,8 +371,18 @@ export function CreateKeyDialog({
               </div>
             </div>
 
+            {error && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={handleClose}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>

@@ -70,13 +70,26 @@ export function ApiKeysTable({
           <TableBody>
             {apiKeys.map((key) => (
               <TableRow key={key.id} className="group">
-                <TableCell className="font-medium">{key.name}</TableCell>
+                <TableCell className="font-medium">
+                  {key.name}
+                  {key.flowId && (
+                    <span className="block max-w-48 break-all text-xs text-muted-foreground">
+                      Flow: {key.flowId}
+                    </span>
+                  )}
+                  <span className="block text-xs sm:hidden">
+                    Expires: {formatDate(key.expiresAt)}
+                  </span>
+                  {key.expiresAt && Date.parse(key.expiresAt) <= Date.now() && (
+                    <span className="block text-destructive">Expired</span>
+                  )}
+                </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1.5 max-w-[200px]">
                     {key.scopes?.map((scope) => (
                       <span
                         key={scope}
-                        className="inline-flex items-center text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                        className="inline-flex items-center text-xs px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground"
                       >
                         {scope}
                       </span>

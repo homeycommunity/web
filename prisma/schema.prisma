@@ -52,11 +52,14 @@ model User {
   homeys        Homey[]
   homeyToken    HomeyToken?
   apiKeys       ApiKey[]
+  dashboards    Dashboard[]
 
   @@map("users")
 }
 
 model ApiKey {
+  flowHomeyId String? @map("flow_homey_id")
+  flowId      String? @map("flow_id")
   id         String    @id @default(cuid())
   name       String
   key        String    @unique
@@ -156,4 +159,17 @@ model AppVersion {
 
   @@unique([appId, version])
   @@map("app_versions")
+}
+
+model Dashboard {
+  id        String @id @default(cuid())
+  userId    String @map("user_id")
+  homeyId   String @map("homey_id")
+  name      String
+  deviceIds Json   @map("device_ids")
+  layout    Json?
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("dashboards")
 }

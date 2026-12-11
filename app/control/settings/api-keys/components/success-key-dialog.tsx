@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Button } from "components/ui/button"
 import {
   Dialog,
@@ -14,6 +15,7 @@ interface SuccessKeyDialogProps {
 }
 
 export function SuccessKeyDialog({ apiKey, onClose }: SuccessKeyDialogProps) {
+  const [feedback, setFeedback] = useState("")
   if (!apiKey) return null
 
   return (
@@ -28,7 +30,21 @@ export function SuccessKeyDialog({ apiKey, onClose }: SuccessKeyDialogProps) {
         <div className="p-4 mt-4 bg-muted/50 border rounded-lg break-all font-mono">
           {apiKey}
         </div>
+        <p role="status">{feedback}</p>
         <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(apiKey)
+                setFeedback("Copied")
+              } catch {
+                setFeedback("Select and copy the key manually.")
+              }
+            }}
+          >
+            Copy key
+          </Button>
           <Button onClick={onClose}>Done</Button>
         </DialogFooter>
       </DialogContent>

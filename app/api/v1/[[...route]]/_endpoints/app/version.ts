@@ -1,6 +1,5 @@
 import { File } from "buffer"
 import { zValidator } from "@hono/zod-validator"
-import { ApiKey } from "@prisma/client"
 import { Context, Hono } from "hono"
 import { describeRoute } from "hono-openapi"
 import { prisma } from "lib/prisma"
@@ -17,9 +16,8 @@ app.get(
     summary: "Get app versions for a specific app",
     security: [{ bearerAuth: ["read:apps"] }],
   }),
-  auth,
+  auth("read:apps"),
   async (c: Context) => {
-    const apiKey = c.get("apiKey") as ApiKey
     const identifier = c.req.param("identifier")
 
     const app = await prisma.app.findUnique({
@@ -72,7 +70,7 @@ app.post(
       app: z.instanceof(File),
     })
   ),
-  auth,
+  auth("write:apps", "write:versions"),
   async (c) => {
     const app = c.req.valid("form").app
 

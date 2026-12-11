@@ -1,85 +1,123 @@
 import Link from "next/link"
-import { Download, Gift, Heart, Package } from "lucide-react"
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Blocks,
+  CodeXml,
+  Download,
+  Heart,
+  Map,
+} from "lucide-react"
 
+import { siteConfig } from "@/config/site"
+import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { HomeIllustration } from "@/components/home-illustration"
 
 export const dynamic = "force-dynamic"
-
+const resources = [
+  {
+    title: "Community apps",
+    href: "/store",
+    Icon: Blocks,
+    description:
+      "Find device integrations and see which Flow cards each app adds.",
+  },
+  {
+    title: "Developer tools",
+    href: "/docs/api",
+    Icon: CodeXml,
+    description: "Read the API reference and try requests in your browser.",
+  },
+  {
+    title: "Project roadmap",
+    href: "/roadmap",
+    Icon: Map,
+    description: "Check the status of community features and upcoming work.",
+  },
+]
 export default function IndexPage() {
   return (
-    <section className="container relative">
-      <div className="relative grid items-center gap-12 pb-8 pt-16 md:py-16">
-        <div className="flex max-w-[980px] flex-col items-start gap-4">
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tighter md:text-5xl lg:text-6xl bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-purple-500 to-teal-400 [background-size:200%_auto] animate-text">
-            Welcome to the Homey Community Space
+    <main className="container py-5 md:py-9">
+      <section className="grid items-center overflow-hidden rounded-[2rem] bg-[#0b2936] px-6 pt-9 text-white sm:px-10 lg:grid-cols-[1.1fr_1fr] lg:gap-6 lg:py-12 lg:pl-16">
+        <div>
+          <p className="eyebrow flex items-center gap-2 text-[#7de5c5]">
+            <span className="h-px w-6 bg-current" />
+            Homey Community Space
+          </p>
+          <h1 className="mt-6 text-balance text-4xl font-bold leading-[1.06] tracking-[-0.05em] sm:text-5xl lg:text-6xl">
+            More ways to use <span className="text-[#7de5c5]">your Homey.</span>
           </h1>
-          <p className="max-w-[700px] text-xl text-muted-foreground leading-relaxed">
-            The Homey Community Space is a place where you can find third-party
-            apps for Homey. We are currently working on the Homey Community
-            Store, which will be the place where you can find all the apps.
+          <p className="mt-5 max-w-md text-pretty leading-7 text-slate-200 md:text-lg">
+            Discover community apps, build a dashboard for each room and run
+            your favorite Homey Flows.
           </p>
-        </div>
-
-        <div className="grid gap-8 md:grid-cols-3">
-          <Card className="bg-gradient-to-b from-background to-background/80 border-primary/10 hover:border-blue-500/30 transition-colors">
-            <CardContent className="p-6">
-              <Package className="w-8 h-8 mb-4 text-blue-500" />
-              <h3 className="text-lg font-semibold mb-2">Community Apps</h3>
-              <p className="text-muted-foreground">
-                Access a growing collection of third-party apps created by the
-                Homey community
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-b from-background to-background/80 border-primary/10 hover:border-purple-500/30 transition-colors">
-            <CardContent className="p-6">
-              <Download className="w-8 h-8 mb-4 text-purple-500" />
-              <h3 className="text-lg font-semibold mb-2">Easy Installation</h3>
-              <p className="text-muted-foreground">
-                Simple and straightforward installation process for all
-                community apps
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-b from-background to-background/80 border-primary/10 hover:border-teal-500/30 transition-colors">
-            <CardContent className="p-6">
-              <Gift className="w-8 h-8 mb-4 text-teal-500" />
-              <h3 className="text-lg font-semibold mb-2">Community Driven</h3>
-              <p className="text-muted-foreground">
-                Built by the community, for the community, ensuring continuous
-                growth
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="flex flex-col items-center text-center max-w-2xl mx-auto">
-          <Heart className="w-12 h-12 mb-4 text-red-500 animate-pulse" />
-          <h2 className="text-2xl font-bold mb-4">Support the Community</h2>
-          <p className="text-lg text-muted-foreground mb-8">
-            To keep the store running, we need your help! You can support the
-            Homey Community Space by making a donation. Your contribution helps
-            us maintain and improve the platform for everyone.
-          </p>
-          <div className="flex gap-4">
+          <div className="mt-7 flex flex-wrap gap-3">
             <Link
-              href="https://paypal.me/dominicvonk"
-              target="_blank"
-              className={buttonVariants({
-                variant: "blue",
-                size: "lg",
-                className:
-                  "bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-600 transition-all hover:scale-105",
-              })}
+              href="/store"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "w-full bg-[#7de5c5] text-[#082c32] hover:bg-[#a1f2dc] sm:w-auto"
+              )}
             >
-              Donate via PayPal
+              Browse apps <ArrowRight aria-hidden />
+            </Link>
+            <Link
+              href="/download"
+              className={cn(
+                buttonVariants({ size: "lg", variant: "ghost" }),
+                "w-full border border-white/30 text-white hover:bg-white/10 hover:text-white sm:w-auto"
+              )}
+            >
+              <Download aria-hidden />
+              Get the installer
             </Link>
           </div>
         </div>
+        <HomeIllustration />
+      </section>
+      <div className="mb-5 mt-10 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-bold tracking-tight">
+          Explore the community
+        </h2>
+        <a
+          href={siteConfig.links.github}
+          className="flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        >
+          GitHub <ArrowUpRight aria-hidden className="size-4" />
+        </a>
       </div>
-    </section>
+      <div className="grid gap-4 md:grid-cols-3">
+        {resources.map(({ title, href, Icon, description }) => (
+          <Link className="surface-link group" key={href} href={href}>
+            <div className="flex items-center justify-between">
+              <span className="grid size-11 place-items-center rounded-xl bg-secondary text-secondary-foreground">
+                <Icon aria-hidden className="size-5" />
+              </span>
+              <ArrowRight
+                aria-hidden
+                className="size-5 text-muted-foreground group-hover:text-primary"
+              />
+            </div>
+            <h3 className="mb-2 mt-5 text-lg font-bold">{title}</h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {description}
+            </p>
+          </Link>
+        ))}
+      </div>
+      <aside className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-muted p-5 text-center text-sm">
+        <Heart aria-hidden className="size-4 text-primary" />
+        Donations help keep the store running.
+        <a
+          className="font-semibold text-primary underline underline-offset-4"
+          href="https://paypal.me/dominicvonk"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Donate via PayPal
+        </a>
+      </aside>
+    </main>
   )
 }

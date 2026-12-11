@@ -1,22 +1,15 @@
-"use client"
+import Link from "next/link"
+import { Plus } from "lucide-react"
 
-import { useRouter } from "next/navigation"
-import { Button } from "components/ui/button"
-import { PlusCircleIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
-export const AppPlus = () => {
-  const router = useRouter()
+export function AppPlus() {
   return (
-    <Button
-      className="ml-2"
-      variant="teal"
-      size="icon"
-      onClick={(e) => {
-        e.stopPropagation()
-        router.push("/control/apps/new")
-      }}
-    >
-      <PlusCircleIcon className="size-5" />
+    <Button asChild>
+      <Link href="/control/apps/new">
+        <Plus aria-hidden />
+        New app
+      </Link>
     </Button>
   )
 }

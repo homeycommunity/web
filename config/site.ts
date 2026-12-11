@@ -3,20 +3,16 @@ export type SiteConfig = typeof siteConfig
 export const siteConfig = {
   name: "Homey Community Space",
   description:
-    "Homey Community Space is a place for Homey users to share their experiences, ideas and questions.",
+    "Discover community apps, build device dashboards and connect Homey Flows to external services.",
   mainNav: [
     {
-      title: "Home",
-      href: "/",
+      title: "Dashboard",
+      href: "/control",
+      needsAuth: true,
     },
     {
       title: "Store",
       href: "/store",
-    },
-    {
-      title: "My Homeys",
-      href: "/control/homeys",
-      needsAuth: true,
     },
     {
       title: "Download",
@@ -25,7 +21,6 @@ export const siteConfig = {
     {
       title: "API Docs",
       href: "/docs/api",
-      disabled: true,
     },
   ],
   links: {

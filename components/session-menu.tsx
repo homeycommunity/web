@@ -24,6 +24,7 @@ export const SessionMenu = ({ session }: SessionMenuProps) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        aria-label={session.name || "Account"}
         className={buttonVariants({
           size: "sm",
           variant: "ghost",
@@ -38,7 +39,7 @@ export const SessionMenu = ({ session }: SessionMenuProps) => {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-48 mt-2 rounded-xl border border-primary/10 bg-primary/5 backdrop-blur-lg"
+        className="w-48 mt-2 rounded-xl border border-primary/10 bg-popover"
         sideOffset={8}
       >
         <DropdownMenuItem

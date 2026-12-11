@@ -8,6 +8,7 @@ import { Input } from "components/ui/input"
 import { Info, Lock } from "lucide-react"
 
 import { obfuscateApiKey } from "@/lib/utils"
+import { PageHeading } from "@/components/page-heading"
 
 import { EndpointDocs } from "./components/endpoint-docs"
 import type { TransformedEndpoint } from "./lib/fetch-openapi"
@@ -117,21 +118,11 @@ export default function ApiDocsPage() {
   }
 
   return (
-    <main className="container space-y-6 py-6">
-      {/* Header */}
-      <div className="flex justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            API Documentation
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            Explore and test the Homey Store API endpoints directly in your
-            browser.
-          </p>
-        </div>
-      </div>
-
-      {/* Authentication Card */}
+    <main className="container max-w-5xl space-y-6 py-10">
+      <PageHeading
+        title="API documentation"
+        description="Explore the Homey Store API and try requests in your browser."
+      />
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
@@ -141,12 +132,13 @@ export default function ApiDocsPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <Input
+                aria-label="API key"
                 placeholder="Enter your API key"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="max-w-md font-mono"
+                className="min-w-0 max-w-md font-mono sm:flex-1"
                 type={isApiKeyVisible ? "text" : "password"}
               />
               <Button

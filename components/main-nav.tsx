@@ -1,13 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { Menu } from "lucide-react"
-import { Session } from "next-auth"
+import { usePathname } from "next/navigation"
+import { House, Menu } from "lucide-react"
 
 import { siteConfig } from "../config/site"
 import { cn } from "../lib/utils"
 import { NavItem } from "../types/nav"
-import { Icons } from "./icons"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,83 +14,61 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu"
 
-interface MainNavProps {
-  items?: NavItem[]
-}
-interface SessionMenuProps {
-  session: Session | null
-}
-
-export function MainNav({ items, session }: MainNavProps & SessionMenuProps) {
+export function MainNav({ items }: { items: NavItem[] }) {
+  const pathname = usePathname()
+  const links = items.map(({ href, title, target }) => {
+    if (!href) return null
+    const active = pathname === href || pathname.startsWith(href + "/")
+    return (
+      <Link
+        key={href}
+        href={href}
+        target={target}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex items-center rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+          active ? "bg-secondary text-foreground" : "text-muted-foreground"
+        )}
+      >
+        {title}
+      </Link>
+    )
+  })
   return (
-    <div className="flex gap-4 md:gap-8">
-      <Link href="/" className="flex items-center space-x-2">
-        <Icons.logo className="h-8 w-8" />
-        <span className="hidden xxs:inline-block font-bold">
+    <nav aria-label="Main" className="flex items-center gap-2 lg:gap-5">
+      <Link
+        href="/"
+        aria-label={siteConfig.name}
+        className="flex items-center gap-2 font-bold"
+      >
+        <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+          <House className="size-5" aria-hidden />
+        </span>
+        <span className="hidden whitespace-nowrap tracking-tight md:inline">
           {siteConfig.name}
         </span>
       </Link>
-
-      {/* Mobile Navigation */}
-      {items?.length ? (
-        <div className="md:hidden relative">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/10 bg-primary/5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60 hover:bg-primary/10 transition-colors">
-              <Menu className="h-6 w-6" />
-              <span className="sr-only">Toggle menu</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="mt-2 w-[180px] rounded-xl border border-primary/10 bg-primary/5 backdrop-blur-lg"
-              sideOffset={8}
-            >
-              {items.map(
-                (item, index) =>
-                  item.href &&
-                  (!item.needsAuth || session) &&
-                  !item.disabled && (
-                    <DropdownMenuItem key={index} asChild>
-                      <Link
-                        href={item.href}
-                        target={item.target}
-                        className={cn(
-                          "w-full text-sm py-2.5 px-3 hover:bg-primary/10 transition-colors rounded-lg",
-                          item.disabled && "cursor-not-allowed opacity-80"
-                        )}
-                      >
-                        {item.title}
-                      </Link>
-                    </DropdownMenuItem>
-                  )
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ) : null}
-
-      {/* Desktop Navigation */}
-      {items?.length ? (
-        <nav className="hidden md:flex gap-6">
-          {items?.map(
-            (item, index) =>
-              item.href &&
-              (!item.needsAuth || session) &&
-              !item.disabled && (
-                <Link
-                  key={index}
-                  href={item.href}
-                  target={item.target}
-                  className={cn(
-                    "flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors rounded-lg px-3 py-2 hover:bg-primary/5",
-                    item.disabled && "cursor-not-allowed opacity-80"
-                  )}
-                >
-                  {item.title}
-                </Link>
-              )
-          )}
-        </nav>
-      ) : null}
-    </div>
+      <div className="lg:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="Main menu"
+            className="grid size-10 place-items-center rounded-lg hover:bg-muted"
+          >
+            <Menu />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            {links.map(
+              (link) =>
+                link && (
+                  <DropdownMenuItem key={link.key} asChild>
+                    {link}
+                  </DropdownMenuItem>
+                )
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="hidden gap-1 lg:flex">{links}</div>
+    </nav>
   )
 }

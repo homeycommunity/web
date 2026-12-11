@@ -26,13 +26,20 @@ export async function validateApiKey(key: string) {
   // Find the API key in the database
   const apiKey = await prisma.apiKey.findUnique({
     where: { key: hashedKey },
-    include: { user: true },
+    select: {
+      id: true,
+      userId: true,
+      scopes: true,
+      expiresAt: true,
+      flowHomeyId: true,
+      flowId: true,
+    },
   })
 
   if (!apiKey) return null
 
   // Check if the key has expired
-  if (apiKey.expiresAt && apiKey.expiresAt < new Date()) {
+  if (apiKey.expiresAt && apiKey.expiresAt <= new Date()) {
     return null
   }
 

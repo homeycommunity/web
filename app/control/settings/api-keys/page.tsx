@@ -1,40 +1,50 @@
 import { redirect } from "next/navigation"
-import { auth } from "auth"
+import { auth } from "@/auth"
+
+import { prisma } from "@/lib/prisma"
+import { PageHeading } from "@/components/page-heading"
 
 import { ApiKeysForm } from "./api-keys-form"
 
-export const dynamic = "force-dynamic"
-
 export default async function ApiKeysPage() {
   const session = await auth()
-
-  if (!session?.user) {
-    redirect("/")
-  }
-
+  if (!session?.user?.id) redirect("/")
+  const homeys = await prisma.homey.findMany({
+    where: { userId: session.user.id },
+    select: { id: true, name: true, homeyId: true },
+  })
   return (
-    <section className="container relative min-h-screen isolate space-y-12 pb-20 pt-10">
-      <div className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,black_70%,transparent_100%)] dark:bg-[radial-gradient(#1f2937_1px,transparent_1px)]" />
-      </div>
-
-      <div className="flex max-w-[980px] flex-col items-start gap-8">
-        <div className="w-full rounded-2xl border bg-card/50 backdrop-blur-sm p-8 shadow-lg transition-all duration-300 hover:shadow-xl">
-          <div className="flex flex-col gap-6">
-            <div className="space-y-2">
-              <h1 className="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 bg-clip-text text-transparent animate-gradient-x md:text-5xl">
-                API Keys
-              </h1>
-              <p className="text-xl text-muted-foreground">
-                Create and manage API keys for programmatic access to your
-                account
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <ApiKeysForm />
-      </div>
-    </section>
+    <main className="container max-w-6xl px-5 py-10">
+      <PageHeading
+        title="API keys"
+        description="Create a separate key for each integration. Revoke a key here to stop its access."
+      />
+      <ApiKeysForm homeys={homeys} />
+      <section className="mt-6 space-y-3 rounded-2xl border bg-card p-6 text-sm leading-6 [overflow-wrap:anywhere]">
+        <h2 className="text-xl font-bold">External Flows and MCP</h2>
+        <p>
+          Select Homey Flows when creating a key, then choose one enabled,
+          manually triggerable standard Flow. Anyone with this key can run that
+          Flow, including any actions you add to it later.
+        </p>
+        <p>
+          Send <code>Authorization: Bearer &lt;key&gt;</code> over HTTPS. Never
+          put the key in a URL.
+        </p>
+        <p>
+          External service: <code>POST /api/v1/flows/trigger</code> with an
+          empty body.
+        </p>
+        <p>
+          MCP: connect a Streamable HTTP client to <code>/api/mcp</code> on this
+          site. Require approval for <code>trigger_flow</code> with{" "}
+          <code>{'{"confirm":true}'}</code>.
+        </p>
+        <p>
+          Each call runs the Flow again. If a request times out, check Homey
+          before retrying.
+        </p>
+      </section>
+    </main>
   )
 }

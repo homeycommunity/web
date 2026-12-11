@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { PageHeading } from "@/components/page-heading"
 import { controlAppsNewSchema } from "@/app/control/apps/new/schema"
 
 export const dynamic = "force-dynamic"
@@ -59,19 +60,11 @@ export default function ControlAppsNewPage() {
 
   return (
     <section className="container max-w-3xl mx-auto py-10">
-      <div className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,black_70%,transparent_100%)] dark:bg-[radial-gradient(#1f2937_1px,transparent_1px)]" />
-      </div>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tighter md:text-4xl">
-            Create a new app
-          </h1>
-          <p className="text-muted-foreground">
-            Fill in the details below to create your new application.
-          </p>
-        </div>
-
+        <PageHeading
+          title="New app"
+          description="Add the details for your community app."
+        />
         {submitError && (
           <div className="bg-destructive/15 border border-destructive text-destructive px-4 py-3 rounded-lg">
             {submitError}
@@ -139,11 +132,7 @@ export default function ControlAppsNewPage() {
                 />
 
                 <div className="pt-4">
-                  <Button
-                    type="submit"
-                    variant="blue"
-                    className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-600 transition-all"
-                  >
+                  <Button type="submit" className="w-full sm:w-auto">
                     Create App
                   </Button>
                 </div>

@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 
 import { prisma } from "@/lib/prisma"
 import { Card } from "@/components/ui/card"
+import { PageHeading } from "@/components/page-heading"
 import HomeyConnectionForm from "@/app/control/settings/homey/homey-connection-form"
 
 import { ProfileForm } from "./profile-form"
@@ -29,13 +30,11 @@ export default async function ProfilePage() {
   })
 
   return (
-    <div className="container max-w-xl py-6 space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold">Profile Settings</h1>
-        <p className="text-muted-foreground">
-          Manage your profile information and connected accounts
-        </p>
-      </div>
+    <div className="container max-w-3xl py-6 space-y-6">
+      <PageHeading
+        title="Profile"
+        description="Manage your personal information and Homey connection."
+      />
       <Card className="p-6">
         <h2 className="text-xl font-semibold mb-4">Profile Information</h2>
         <ProfileForm user={session.user} />

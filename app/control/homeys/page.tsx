@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { ConnectionStatus } from "@/components/connection-status"
+import { PageHeading } from "@/components/page-heading"
 
 import { RefreshHomeys } from "./refresh-homeys"
 
@@ -43,33 +44,30 @@ export default async function HomeysPage() {
 
   if (homeys.length === 0) {
     return (
-      <div className="container max-w-2xl py-6">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">My Homeys</h1>
-          <p className="text-muted-foreground">
-            No Homeys found. Make sure your Homey account is connected properly.
-          </p>
-        </div>
+      <div className="container max-w-4xl py-6">
+        <PageHeading
+          title="My Homeys"
+          description="No Homeys found. Check your account connection and refresh."
+        />
+        <RefreshHomeys />
       </div>
     )
   }
 
   return (
-    <div className="container max-w-2xl space-y-6 py-6">
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">My Homeys</h1>
-          <p className="text-muted-foreground">
-            Manage your connected Homey devices
-          </p>
-        </div>
+    <div className="container max-w-4xl space-y-6 py-6">
+      <div className="flex flex-wrap items-start justify-between">
+        <PageHeading
+          title="My Homeys"
+          description="Check connectivity and manage installed apps."
+        />
         <RefreshHomeys />
       </div>
       <div className="grid gap-4">
         {homeys.map((homey) => (
           <Card key={homey.homeyId} className="p-6">
             <div className="flex items-start justify-between">
-              <div className="space-y-4">
+              <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
                 <h2 className="text-xl font-semibold">{homey.name}</h2>
                 <div className="space-y-2">
                   <ConnectionStatus

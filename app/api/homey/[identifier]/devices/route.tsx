@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server"
-import axios from "axios"
 
 import { requireScopes } from "@/lib/api-key"
-import { prisma } from "@/lib/prisma"
-import { decryptToken } from "@/lib/token-encryption"
+import { deviceTiles, readDevices } from "@/lib/homey-devices"
 import { AuthenticatedRequest, requireAuth } from "@/app/api/middleware"
 
 export const dynamic = "force-dynamic"
@@ -14,37 +12,28 @@ export const GET = requireAuth(
       req: AuthenticatedRequest,
       { params }: { params: Promise<{ identifier: string }> }
     ) => {
-      const homey = await prisma.homey.findFirst({
-        where: {
-          homeyId: (await params).identifier,
-        },
-      })
-
-      const token = await prisma.homeyToken.findFirst({
-        where: {
-          userId: req.auth.user.id,
-        },
-      })
-
-      if (!token) {
-        return NextResponse.json({ error: "No token found" }, { status: 401 })
+      try {
+        const devices = await readDevices(
+          req.auth.user.id,
+          (await params).identifier
+        )
+        if (devices === null)
+          return NextResponse.json(
+            { error: "Homey not connected" },
+            { status: 404 }
+          )
+        return NextResponse.json(
+          req.nextUrl.searchParams.get("view") === "dashboard"
+            ? deviceTiles(devices)
+            : devices,
+          { headers: { "Cache-Control": "private, no-store" } }
+        )
+      } catch {
+        return NextResponse.json(
+          { error: "Could not load devices" },
+          { status: 502 }
+        )
       }
-
-      const decryptSessionToken = decryptToken(
-        homey?.sessionToken!,
-        token.encryptionKey!
-      )
-
-      const devices = await axios.get(
-        `${homey?.remoteUrl}/api/manager/devices/device`,
-        {
-          headers: {
-            Authorization: `Bearer ${decryptSessionToken}`,
-          },
-        }
-      )
-
-      return NextResponse.json(devices.data ?? [])
     }
   )
 )

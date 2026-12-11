@@ -1,13 +1,13 @@
 import "@/styles/globals.css"
 
 import type { Metadata, Viewport } from "next"
+import Link from "next/link"
 
 import { siteConfig } from "@/config/site"
 import { fontSans } from "@/lib/fonts"
 import { cn } from "@/lib/utils"
 import { Toaster } from "@/components/ui/sonner"
 import { SiteHeader } from "@/components/site-header"
-import { TailwindIndicator } from "@/components/tailwind-indicator"
 import { ThemeProvider } from "@/components/theme-provider"
 
 import Providers from "./providers"
@@ -55,11 +55,52 @@ export default function RootLayout({ children }: RootLayoutProps) {
           >
             <Providers>
               <div className="relative flex min-h-screen flex-col">
+                <a
+                  href="#content"
+                  className="sr-only z-50 rounded-lg bg-card p-4 focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+                >
+                  Skip to content
+                </a>
                 <SiteHeader />
-                <div className="flex-1">{children}</div>
+                <div
+                  id="content"
+                  tabIndex={-1}
+                  className="flex-1 focus:outline-none"
+                >
+                  {children}
+                </div>
+                <footer className="mt-8 border-t bg-card">
+                  <div className="container flex flex-wrap items-center justify-between gap-5 py-8 text-sm">
+                    <Link className="font-bold tracking-tight" href="/">
+                      {siteConfig.name}
+                    </Link>
+                    <nav
+                      aria-label="Footer"
+                      className="flex flex-wrap gap-x-6 gap-y-3 text-muted-foreground"
+                    >
+                      <Link className="hover:text-primary" href="/roadmap">
+                        Roadmap
+                      </Link>
+                      <Link className="hover:text-primary" href="/docs/api">
+                        API docs
+                      </Link>
+                      <a
+                        className="hover:text-primary"
+                        href={siteConfig.links.github}
+                      >
+                        GitHub
+                      </a>
+                      <a
+                        className="hover:text-primary"
+                        href={siteConfig.links.discord}
+                      >
+                        Discord
+                      </a>
+                    </nav>
+                  </div>
+                </footer>
               </div>
               <Toaster />
-              <TailwindIndicator />
             </Providers>
           </ThemeProvider>
         </body>

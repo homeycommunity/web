@@ -13,7 +13,12 @@ export const runtime = "nodejs"
 const app = new Hono().basePath("/api/v1")
 
 // Register all routes
-app.get(homeyApps.url, homeyApps.description, auth, homeyApps.handler)
+app.get(
+  homeyApps.url,
+  homeyApps.description,
+  auth("homey:apps"),
+  homeyApps.handler
+)
 app.route("/app", versionRoute)
 
 // Add better error handling for OpenAPI spec

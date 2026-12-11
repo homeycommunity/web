@@ -126,8 +126,7 @@ export function PageForm({ app }: { app: App }) {
             <Button
               type="submit"
               disabled={isSubmitting}
-              variant="blue"
-              className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-600 transition-all"
+              className="w-full sm:w-auto"
             >
               {isSubmitting ? (
                 <>

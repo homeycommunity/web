@@ -1,151 +1,176 @@
 import Link from "next/link"
-import { PrismaClient } from "@prisma/client"
-import {
-  AlertCircle,
-  BellIcon,
-  Blocks,
-  ExternalLink,
-  Package,
-  Play,
-  Settings2,
-  Tag,
-} from "lucide-react"
+import { ArrowUpRight, Search } from "lucide-react"
+import { z } from "zod"
 
-import { AppInfo } from "@/types/app"
+import { prisma } from "@/lib/prisma"
+import { newestFirst } from "@/lib/store-versions"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { PageHeading } from "@/components/page-heading"
 
-export const dynamic = "force-dynamic"
-
-export default async function StorePage() {
-  const prisma = new PrismaClient()
-
+const count = z
+  .array(z.unknown())
+  .transform((items) => items.length)
+  .catch(0)
+const metadata = z.object({
+  drivers: count,
+  flow: z
+    .object({ triggers: count, conditions: count, actions: count })
+    .catch({ triggers: 0, conditions: 0, actions: 0 }),
+})
+const filters = z.object({
+  q: z.string().trim().catch(""),
+  release: z.enum(["all", "stable", "experimental"]).catch("all"),
+  sort: z.enum(["name", "recent"]).catch("name"),
+})
+export default async function StorePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const { q, release, sort } = filters.parse(await searchParams)
   const apps = await prisma.app.findMany({
     where: {
+      versions: { some: {} },
+      OR: [
+        { name: { contains: q } },
+        { identifier: { contains: q } },
+        { description: { contains: q } },
+      ],
+    },
+    orderBy: { name: "asc" },
+    select: {
+      identifier: true,
+      name: true,
+      description: true,
       versions: {
-        some: {},
+        orderBy: newestFirst,
+        take: 1,
+        select: {
+          version: true,
+          experimental: true,
+          appinfo: true,
+          publishedAt: true,
+        },
       },
     },
-    include: {
-      versions: true,
-    },
   })
-
+  const results = apps.filter(
+    ({ versions: [latest] }) =>
+      latest &&
+      (release === "all" ||
+        latest.experimental === (release === "experimental"))
+  )
+  if (sort === "recent")
+    results.sort(
+      (left, right) =>
+        right.versions[0].publishedAt.getTime() -
+        left.versions[0].publishedAt.getTime()
+    )
   return (
-    <section className="container relative min-h-screen">
-      <div className="relative grid items-center gap-10 pb-8 pt-6 md:py-10">
-        <div className="flex max-w-[980px] flex-col items-start gap-4">
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tighter md:text-5xl lg:text-6xl bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-purple-500 to-teal-400 [background-size:200%_auto] animate-text">
-            Homey Community Store
-          </h1>
-          <p className="max-w-[700px] text-xl text-muted-foreground leading-relaxed">
-            The Homey Community Store is a place where you can find third-party
-            apps for Homey. Explore our growing collection of community-created
-            applications.
-          </p>
+    <main className="container px-5 py-10">
+      <PageHeading
+        title="Community Store"
+        description="Find apps for your devices and see which Flow cards they add."
+      />
+      <form
+        key={JSON.stringify([q, release, sort])}
+        action="/store"
+        className="grid gap-3 rounded-2xl border bg-card p-4 shadow-sm md:grid-cols-[1fr_auto_auto_auto]"
+      >
+        <Input
+          type="search"
+          name="q"
+          aria-label="Search apps"
+          placeholder="Search apps"
+          defaultValue={q}
+        />
+        <select
+          name="release"
+          className="rounded-md border bg-background p-2 text-sm"
+          aria-label="Release type"
+          defaultValue={release}
+        >
+          <option value="all">All releases</option>
+          <option value="stable">Stable only</option>
+          <option value="experimental">Experimental only</option>
+        </select>
+        <select
+          name="sort"
+          className="rounded-md border bg-background p-2 text-sm"
+          aria-label="Sort apps"
+          defaultValue={sort}
+        >
+          <option value="name">Name A–Z</option>
+          <option value="recent">Recently updated</option>
+        </select>
+        <Button>
+          <Search aria-hidden />
+          Search
+        </Button>
+      </form>
+      <p className="my-5 text-sm text-muted-foreground">
+        {results.length} results
+      </p>
+      {!results.length && (
+        <div className="rounded-xl border p-8 text-center">
+          {q || release !== "all" ? (
+            <>
+              No matching apps.{" "}
+              <Link className="underline" href="/store">
+                Clear filters
+              </Link>
+            </>
+          ) : (
+            "No apps have been published yet."
+          )}
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {apps.map((app) => {
-            const latestVersion = app.versions[app.versions.length - 1]
-            const appInfo = latestVersion.appinfo as unknown as AppInfo
-
-            return (
-              <Card
-                key={app.identifier}
-                className="group bg-gradient-to-b from-background to-background/80 border-primary/10 hover:border-blue-500/30 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/5"
-              >
-                <CardHeader className="space-y-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Package className="w-5 h-5 text-blue-500" />
-                      <CardTitle className="text-xl">{app.name}</CardTitle>
-                    </div>
-                    {latestVersion.experimental && (
-                      <Badge
-                        variant="destructive"
-                        className="flex items-center gap-1"
-                      >
-                        <AlertCircle className="w-3 h-3" />
-                        experimental
-                      </Badge>
-                    )}
-                  </div>
-                  {app.versions.length > 0 && (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="w-fit">
-                        <Tag className="w-3 h-3 mr-1" />v{latestVersion.version}
-                      </Badge>
-
-                      <Badge
-                        variant="outline"
-                        className="w-fit"
-                        title="Number of triggers in the app"
-                      >
-                        <BellIcon className="w-3 h-3 mr-1" />
-                        {appInfo.flow?.triggers?.length || 0}
-                      </Badge>
-                      <Badge
-                        variant="outline"
-                        className="w-fit"
-                        title="Number of conditions in the app"
-                      >
-                        <Settings2 className="w-3 h-3 mr-1" />
-                        {appInfo.flow?.conditions?.length || 0}
-                      </Badge>
-
-                      <Badge
-                        variant="outline"
-                        className="w-fit"
-                        title="Number of actions in the app"
-                      >
-                        <Play className="w-3 h-3 mr-1" />
-                        {appInfo.flow?.actions?.length || 0}
-                      </Badge>
-
-                      <Badge
-                        variant="outline"
-                        className="w-fit"
-                        title="Number of devices in the app"
-                      >
-                        <Blocks className="w-3 h-3 mr-1" />
-                        {appInfo.drivers?.length || 0}
-                      </Badge>
-                    </div>
-                  )}
-                </CardHeader>
-
-                <CardContent>
-                  <p className="text-muted-foreground line-clamp-3">
-                    {app.description}
-                  </p>
-                </CardContent>
-
-                <CardFooter>
-                  <Link href={"/store/" + app.identifier} className="w-full">
-                    <Button
-                      variant="blue"
-                      className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-600 transition-all"
-                    >
-                      <span className="flex items-center gap-2">
-                        View Details
-                        <ExternalLink className="w-4 h-4" />
-                      </span>
-                    </Button>
-                  </Link>
-                </CardFooter>
-              </Card>
-            )
-          })}
-        </div>
+      )}
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {results.map(({ versions: [latest], ...app }) => {
+          const info = metadata
+            .catch({
+              drivers: 0,
+              flow: { actions: 0, conditions: 0, triggers: 0 },
+            })
+            .parse(latest.appinfo)
+          return (
+            <Link
+              key={app.identifier}
+              href={"/store/" + encodeURIComponent(app.identifier)}
+              className="surface-link flex min-w-0 flex-col gap-4"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  aria-hidden
+                  className="mr-1 grid size-10 place-items-center rounded-xl bg-secondary text-xl font-bold text-secondary-foreground"
+                >
+                  {app.name.slice(0, 1).toUpperCase()}
+                </span>
+                <Badge variant="secondary">v{latest.version}</Badge>
+                {latest.experimental && (
+                  <Badge variant="outline">Experimental</Badge>
+                )}
+                <ArrowUpRight
+                  aria-hidden
+                  className="ml-auto size-5 text-muted-foreground"
+                />
+              </div>
+              <h2 className="break-words text-xl font-bold">{app.name}</h2>
+              <p className="line-clamp-3 break-words text-muted-foreground">
+                {app.description}
+              </p>
+              <div className="mt-auto grid grid-cols-2 gap-2 border-t pt-4 text-sm tabular-nums text-muted-foreground">
+                <span>{info.drivers} devices</span>
+                <span>{info.flow.triggers} triggers</span>
+                <span>{info.flow.conditions} conditions</span>
+                <span>{info.flow.actions} actions</span>
+              </div>
+            </Link>
+          )
+        })}
       </div>
-    </section>
+    </main>
   )
 }
