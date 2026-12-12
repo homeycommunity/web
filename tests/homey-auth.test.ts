@@ -8,13 +8,40 @@ process.env.ATHOM_CLIENT_ID = "test-client"
 process.env.ATHOM_CLIENT_SECRET = randomBytes(32).toString("hex")
 process.env.ENCRYPTION_SECRET = randomBytes(16).toString("hex")
 delete process.env.EMITTER_KEYGEN
+delete process.env.ATHOM_REDIRECT_URI
 
 let respond: AxiosAdapter = async () => {
   throw new Error("Unexpected request")
 }
 axios.defaults.adapter = (request) => respond(request)
 
-test("Homey sign-in is bound to the browser and the signed-in user", async () => {
+test("hosted sign-in starts at the Athom CLI relay with manual return", async (t) => {
+  const { startHomeyOAuth, homeySignInMode } =
+    await import("../lib/homey-oauth")
+  t.after(() => {
+    delete process.env.ATHOM_REDIRECT_URI
+  })
+  assert.equal(homeySignInMode(), "cli")
+  const { url } = startHomeyOAuth(
+    "owner",
+    "3e427d24-9f4b-4555-bd2c-937fa1863dfd"
+  )
+  assert.equal(url.origin, "https://cli.athom.com")
+  assert.equal(url.pathname, "/")
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    port: "0",
+    clientId: "test-client",
+  })
+  process.env.ATHOM_REDIRECT_URI = "https://other.example"
+  assert.equal(homeySignInMode(), null)
+})
+
+test("web sign-in is bound to the browser and the signed-in user", async (t) => {
+  t.after(() => {
+    delete process.env.ATHOM_REDIRECT_URI
+  })
+  process.env.ATHOM_REDIRECT_URI =
+    "https://site.example/api/homey/auth/callback"
   const { startHomeyOAuth, validHomeyState } =
     await import("../lib/homey-oauth")
   const { url, nonce } = startHomeyOAuth("owner")
@@ -349,7 +376,13 @@ test(
       await prisma.$disconnect()
     })
     t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1) })
-    const key = await saveAuthorization(id, "provider-code")
+    const cli = await saveAuthorization(id, { tab: "first" })
+    assert.equal(await pendingConfirmation(id, cli), null)
+    assert.equal(await clearAuthorization(id, cli, "second"), false)
+    assert.equal(await clearAuthorization("other", cli, "first"), false)
+    assert.equal(await clearAuthorization(id, cli, "first"), true)
+    assert.equal(await clearAuthorization(id, cli, "first"), false)
+    const key = await saveAuthorization(id, { providerCode: "provider-code" })
     const code = await pendingConfirmation(id, key)
     assert(code)
     assert.notEqual(code, "provider-code")
@@ -370,12 +403,14 @@ test(
     ])
     assert.deepEqual(claims.sort(), [null, "provider-code"])
     assert.equal(await takeAuthorization(id, key, code), null)
-    const cancelled = await saveAuthorization(id, "cancelled-code")
+    const cancelled = await saveAuthorization(id, {
+      providerCode: "cancelled-code",
+    })
     const cancelledCode = await pendingConfirmation(id, cancelled)
     assert(cancelledCode)
     assert.equal(await clearAuthorization(id, cancelled), true)
     assert.equal(await takeAuthorization(id, cancelled, cancelledCode), null)
-    const next = await saveAuthorization(id, "second-code")
+    const next = await saveAuthorization(id, { providerCode: "second-code" })
     const second = await pendingConfirmation(id, next)
     assert(second)
     t.mock.timers.tick(300_000)

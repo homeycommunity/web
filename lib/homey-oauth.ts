@@ -37,12 +37,11 @@ export function validHomeyState(
   return !!nonce && stateFor(userId, nonce) === state
 }
 
-export function homeyConfigured() {
+export function homeySignInMode(): "cli" | "web" | null {
   try {
-    homeyOAuth()
     getEnvironmentKey()
-    return true
+    return homeyOAuth().cli ? "cli" : "web"
   } catch {
-    return false
+    return null
   }
 }

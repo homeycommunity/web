@@ -9,15 +9,20 @@ import {
 
 export const confirmationLifetime = 300
 
-function browserHash(key: string) {
-  return createHash("sha256").update(key).digest("hex")
+function browserHash(key: string, cliTab?: string) {
+  return createHash("sha256")
+    .update(cliTab !== undefined ? `cli:${cliTab}:${key}` : key)
+    .digest("hex")
 }
 
-export async function saveAuthorization(userId: string, providerCode: string) {
+type PendingGrant = { providerCode: string } | { tab: string }
+
+export async function saveAuthorization(userId: string, grant: PendingGrant) {
   const key = generateEncryptionKey()
   const data = {
-    browserHash: browserHash(key),
-    encryptedCode: encryptToken(providerCode, key),
+    browserHash: browserHash(key, "tab" in grant ? grant.tab : undefined),
+    encryptedCode:
+      "providerCode" in grant ? encryptToken(grant.providerCode, key) : "",
     expires: new Date(Date.now() + confirmationLifetime * 1000),
   }
   await prisma.homeyAuthorization.deleteMany({
@@ -31,8 +36,12 @@ export async function saveAuthorization(userId: string, providerCode: string) {
   return key
 }
 
-function pending(userId: string, key: string) {
-  return { userId, browserHash: browserHash(key), expires: { gt: new Date() } }
+function pending(userId: string, key: string, cliTab?: string) {
+  return {
+    userId,
+    browserHash: browserHash(key, cliTab),
+    expires: { gt: new Date() },
+  }
 }
 
 function confirmation(hash: string) {
@@ -47,9 +56,13 @@ export async function pendingConfirmation(userId: string, key: string) {
   return row ? confirmation(row.browserHash) : null
 }
 
-export async function clearAuthorization(userId: string, key: string) {
+export async function clearAuthorization(
+  userId: string,
+  key: string,
+  cliTab?: string
+) {
   const { count } = await prisma.homeyAuthorization.deleteMany({
-    where: pending(userId, key),
+    where: pending(userId, key, cliTab),
   })
   return count === 1
 }

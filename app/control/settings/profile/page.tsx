@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 
-import { homeyConfigured } from "@/lib/homey-oauth"
+import { homeySignInMode } from "@/lib/homey-oauth"
 import { prisma } from "@/lib/prisma"
 import { Card } from "@/components/ui/card"
 import { PageHeading } from "@/components/page-heading"
@@ -54,17 +54,17 @@ export default async function ProfilePage({
   })
 
   return (
-    <div className="container max-w-3xl py-6 space-y-6">
+    <div className="container max-w-3xl space-y-6 py-6">
       <PageHeading
         title="Profile"
         description="Manage your personal information and Homey connection."
       />
       <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-4">Profile Information</h2>
+        <h2 className="mb-4 text-xl font-semibold">Profile Information</h2>
         <ProfileForm user={session.user} />
       </Card>
       <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-4">Homey Connection</h2>
+        <h2 className="mb-4 text-xl font-semibold">Homey Connection</h2>
         {status && messages.has(status) && (
           <p className="mb-4" role="status">
             {messages.get(status)}
@@ -72,7 +72,7 @@ export default async function ProfilePage({
         )}
         <HomeyConnectionForm
           isConnected={!!homeyToken}
-          configured={homeyConfigured()}
+          mode={homeySignInMode()}
         />
       </Card>
     </div>

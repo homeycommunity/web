@@ -18,13 +18,21 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-function HomeyTabSignIn({ disabled }: { disabled: boolean }) {
+function HomeyTabSignIn({
+  disabled,
+  cli,
+  connected,
+}: {
+  disabled: boolean
+  cli: boolean
+  connected: boolean
+}) {
   const [tab, setTab] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (!tab || !window.BroadcastChannel) return
+    if (cli || !tab || !window.BroadcastChannel) return
     const channel = new BroadcastChannel("homey-" + tab)
     channel.onmessage = ({ data }) => {
       if (
@@ -37,7 +45,7 @@ function HomeyTabSignIn({ disabled }: { disabled: boolean }) {
       input.current.form?.requestSubmit()
     }
     return () => channel.close()
-  }, [tab])
+  }, [tab, cli])
 
   return (
     <>
@@ -53,8 +61,16 @@ function HomeyTabSignIn({ disabled }: { disabled: boolean }) {
           setTab(id)
         }}
       >
-        <Button type="submit" variant="outline" disabled={disabled}>
-          Open Homey in a new tab
+        <Button
+          type="submit"
+          variant={cli && !connected ? "default" : "outline"}
+          disabled={disabled}
+        >
+          {cli
+            ? connected
+              ? "Reconnect Homey"
+              : "Connect Homey"
+            : "Open Homey in a new tab"}
         </Button>
       </form>
       {tab && (
@@ -71,17 +87,22 @@ function HomeyTabSignIn({ disabled }: { disabled: boolean }) {
           <p role="status" className="text-sm">
             {submitting
               ? "Connecting to Homey…"
-              : "Approve access in the new tab. If this page doesn’t update automatically, paste the code shown there."}
+              : cli
+                ? "Approve access in the new tab. When cli.athom.com says automatic login failed, paste the code from this sign-in here within five minutes."
+                : "Approve access in the new tab. If this page doesn’t update automatically, paste the code shown there."}
           </p>
-          <Label htmlFor="homey-confirmation">Homey confirmation code</Label>
+          <Label htmlFor="homey-confirmation">
+            {cli ? "Homey authorization code" : "Homey confirmation code"}
+          </Label>
           <Input
             ref={input}
             id="homey-confirmation"
-            name="confirmation"
-            autoComplete="one-time-code"
+            name={cli ? "code" : "confirmation"}
+            type={cli ? "password" : "text"}
+            autoComplete={cli ? "off" : "one-time-code"}
             required
-            pattern="[a-fA-F0-9]{12}"
-            maxLength={12}
+            pattern={cli ? undefined : "[a-fA-F0-9]{12}"}
+            maxLength={cli ? 2048 : 12}
             readOnly={submitting}
           />
           <div className="flex flex-wrap gap-2">
@@ -106,10 +127,10 @@ function HomeyTabSignIn({ disabled }: { disabled: boolean }) {
 
 export default function HomeyConnectionForm({
   isConnected,
-  configured,
+  mode,
 }: {
   isConnected: boolean
-  configured: boolean
+  mode: "web" | "cli" | null
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -137,7 +158,13 @@ export default function HomeyConnectionForm({
         Sign in on Homey to approve access to your devices, apps and Flows. We
         store encrypted tokens to keep your connection active.
       </p>
-      {!configured && (
+      {mode === "cli" && (
+        <p className="text-sm text-muted-foreground">
+          Homey opens in a new tab. Return here with the code shown on
+          cli.athom.com.
+        </p>
+      )}
+      {!mode && (
         <p role="status">
           Homey sign-in is unavailable. The site administrator needs to
           configure Homey OAuth and token encryption.
@@ -149,16 +176,24 @@ export default function HomeyConnectionForm({
             <Link href="/control/homeys">My Homeys</Link>
           </Button>
         )}
-        <form method="post" action="/api/homey/auth">
-          <Button
-            type="submit"
-            disabled={!configured || busy}
-            variant={isConnected ? "outline" : "default"}
-          >
-            {isConnected ? "Reconnect Homey" : "Connect Homey"}
-          </Button>
-        </form>
-        {configured && <HomeyTabSignIn disabled={busy} />}
+        {mode !== "cli" && (
+          <form method="post" action="/api/homey/auth">
+            <Button
+              type="submit"
+              disabled={!mode || busy}
+              variant={isConnected ? "outline" : "default"}
+            >
+              {isConnected ? "Reconnect Homey" : "Connect Homey"}
+            </Button>
+          </form>
+        )}
+        {mode && (
+          <HomeyTabSignIn
+            disabled={busy}
+            cli={mode === "cli"}
+            connected={isConnected}
+          />
+        )}
         {isConnected && (
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>

@@ -8,7 +8,12 @@ import {
   saveAuthorization,
   takeAuthorization,
 } from "@/lib/homey-confirmation"
-import { cookieOptions, oauthCookie, validHomeyState } from "@/lib/homey-oauth"
+import {
+  cookieOptions,
+  homeySignInMode,
+  oauthCookie,
+  validHomeyState,
+} from "@/lib/homey-oauth"
 import { connectHomeys } from "@/lib/homey-sync"
 
 function redirect(path: string, value?: string, maxAge = 0) {
@@ -48,6 +53,7 @@ async function connect(userId: string, code: string) {
 
 export async function GET(request: NextRequest) {
   if (!process.env.AUTH_URL) return new Response(null, { status: 503 })
+  if (homeySignInMode() !== "web") return finish("invalid")
   const userId = (await auth())?.user?.id
   const nonce = request.cookies.get(oauthCookie)?.value
   const params = request.nextUrl.searchParams
@@ -59,7 +65,7 @@ export async function GET(request: NextRequest) {
   if (!nonce.includes(".")) return connect(userId, code)
   const [tab] = nonce.split(".")
   try {
-    const key = await saveAuthorization(userId, code)
+    const key = await saveAuthorization(userId, { providerCode: code })
     return redirect(
       "/api/homey/auth/callback/confirm",
       tab + "." + key,
@@ -79,9 +85,19 @@ export async function POST(request: NextRequest) {
   if (!userId || !tab || !key) return finish("invalid")
   const form = await request.formData().catch(() => null)
   if (!form || form.get("tab") !== tab) return finish("invalid")
+  const mode = homeySignInMode()
+  if (!mode) return finish("invalid")
+  const cli = mode === "cli"
   if (request.nextUrl.searchParams.has("cancel")) {
-    await clearAuthorization(userId, key)
+    await clearAuthorization(userId, key, cli ? tab : undefined)
     return redirect("/control/settings/profile", "")
+  }
+  if (cli) {
+    const code = form.get("code")
+    if (typeof code !== "string" || !/^[\x21-\x7e]{1,2048}$/.test(code.trim()))
+      return finish("invalid")
+    if (!(await clearAuthorization(userId, key, tab))) return finish("invalid")
+    return connect(userId, code.trim())
   }
   const confirmation = form.get("confirmation")
   if (typeof confirmation !== "string") return finish("invalid")

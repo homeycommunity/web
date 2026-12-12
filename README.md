@@ -17,18 +17,17 @@ The build generates Prisma Client and runs Next.js with Turbopack. Page generati
 
 ## Connect a Homey account
 
-1. Register a web OAuth client with Athom. Set the callback to `https://<site-host>/api/homey/auth/callback` and grant the client access to the Homey features the site uses. Set `AUTH_URL` to the public site origin and set `ATHOM_CLIENT_ID` and `ATHOM_CLIENT_SECRET` on the server. Keep these separate from the site's Logto credentials.
+1. Use your own Athom OAuth client with the redirect URI `https://cli.athom.com` (no trailing slash). Confirm that Athom allows this exact URI for your client. Set `AUTH_URL` to the website origin and set `ATHOM_CLIENT_ID` and `ATHOM_CLIENT_SECRET` on the server. Keep these separate from the site's Logto credentials.
 2. Set a stable server-only `ENCRYPTION_SECRET` with at least 32 hexadecimal characters. Existing installations must keep their original value. The legacy AES-GCM format uses the first 32 hex characters together with a per-user key. Accounts that relied on the former built-in fallback, changed OAuth clients or lost their encryption key need to reconnect.
 3. Apply `npm run migrate:deploy` before starting the new server. The migrations widen the encrypted access and refresh columns to `TEXT` and add `homey_authorizations` for pending sign-ins. Keep the widened columns if rolling back the application.
-4. Open **Profile → Connect Homey**. Sign in and approve access on Homey. Check **My Homeys → Refresh** and open a dashboard. **Reconnect Homey** replaces the authorization. **Disconnect** deletes local grants, sessions and synced Homeys, and keeps dashboard layouts.
+4. Open **Profile → Connect Homey**. Approve access in the new tab. Athom's CLI page reports that automatic login failed and displays a code. Copy only the code from this sign-in, return to Profile and choose **Confirm code** within five minutes. **Cancel** clears the pending sign-in.
+5. Check **My Homeys → Refresh** and open a dashboard. **Reconnect Homey** replaces the authorization. **Disconnect** deletes local grants, sessions and synced Homeys, and keeps dashboard layouts.
 
-The browser flow follows the authorization-code grant used by `homey@4.6.4` and `homey-api@3.21.3`. The website uses its own callback and client credentials. Homey handles passwords and two-factor authentication. Browserless is no longer needed.
+Hosted sign-in starts at the same relay as `homey@4.6.4`. The site supplies port zero because it has no local CLI listener. The relay builds the authorization URL and displays the code for manual entry. This relies on the relay's current fallback behavior. The site checks the signed-in user, browser and initiating tab before exchanging the code once. As in `homey-api@3.21.3`, code exchange and refresh omit `redirect_uri`.
 
 For local development, set `AUTH_URL` to the exact origin you open in the browser, for example `http://127.0.0.1:3000`. Register `http://127.0.0.1:3000/auth` with your development OAuth client. The site preserves the configured loopback host and port. Keep the same host throughout sign-in so the browser sends the session cookie.
 
-The CLI uses `https://cli.athom.com` as its OAuth redirect and then forwards the code to its local `/auth` listener. A locally running site receives the return directly at `/auth` and passes it to the same state-checked callback as hosted sign-in. Hosted sites keep the HTTPS callback in step 1. Code exchange and refresh both omit `redirect_uri`.
-
-To keep Profile open, choose **Open Homey in a new tab**. Approve access and return to the original tab. If it is still waiting, copy the confirmation code from the new tab and select **Confirm code** in Profile. Only use the code from this website. It works once in the same browser and account for up to five minutes. **Cancel** clears the pending sign-in. Starting another sign-in in this browser replaces the previous attempt.
+For an existing web client registered with the website callback, set `ATHOM_REDIRECT_URI=https://<site-host>/api/homey/auth/callback` on the server to retain automatic return. The origin must match `AUTH_URL`. To test the CLI flow locally, set `ATHOM_REDIRECT_URI=https://cli.athom.com`. This is also the default on hosted sites.
 
 For scheduled sync, send `GET /api/roller` with the server's `ROLLER_KEY` in the `x-roller-key` header every 10 minutes. It refreshes grants due within 15 minutes. Check the returned `failed` and `offline` counts. Manual refresh and Homey requests also renew expiring grants on demand. A rejected session can trigger one retry of a read. Device writes and Flow triggers are never replayed automatically.
 

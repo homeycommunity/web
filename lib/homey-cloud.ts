@@ -10,6 +10,7 @@ const cloud = axios.create({
 export class ReconnectHomey extends Error {}
 
 export const homeyCallbackPath = "/api/homey/auth/callback"
+const cliRedirect = "https://cli.athom.com"
 
 export function isLoopbackSite(site: URL) {
   return ["localhost", "127.0.0.1", "[::1]"].includes(site.hostname)
@@ -25,19 +26,38 @@ export function homeyOAuth() {
   if (site.protocol !== "https:" && !(local && site.protocol === "http:")) {
     throw new Error("Homey requires HTTPS")
   }
+  const webCallback = new URL(homeyCallbackPath, site.origin).href
+  const localCallback = new URL("/auth", site.origin).href
+  const callback =
+    process.env.ATHOM_REDIRECT_URI || (local ? localCallback : cliRedirect)
+  if (
+    callback !== cliRedirect &&
+    callback !== webCallback &&
+    !(local && callback === localCallback)
+  ) {
+    throw new Error("Unrecognized Homey redirect URI")
+  }
   return {
-    callback: new URL(local ? "/auth" : homeyCallbackPath, site.origin),
+    callback,
+    cli: callback === cliRedirect,
     clientId: ATHOM_CLIENT_ID,
     clientSecret: ATHOM_CLIENT_SECRET,
   }
 }
 
 export function homeyAuthorizationUrl(state: string) {
-  const { clientId, callback } = homeyOAuth()
+  const { clientId, callback, cli } = homeyOAuth()
+  if (cli) {
+    // Athom stores the port before redirecting. Port zero selects manual return
+    // without sending a code to a previous CLI listener on this computer.
+    const url = new URL(cliRedirect)
+    url.search = new URLSearchParams({ port: "0", clientId }).toString()
+    return url
+  }
   const url = new URL("https://api.athom.com/oauth2/authorise")
   url.search = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: callback.href,
+    redirect_uri: callback,
     response_type: "code",
     state,
   }).toString()
