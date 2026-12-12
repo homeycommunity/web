@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { Homey } from "@prisma/client"
 
-export function useConnectionMultiple(homeys: Homey[]) {
+export function useConnectionMultiple(
+  homeys: Pick<Homey, "homeyId" | "localUrl" | "remoteForwardedUrl">[]
+) {
   const [homeysConnected, setHomeysConnected] = useState<
     {
       homeyId: string

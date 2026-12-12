@@ -133,8 +133,8 @@ export const POST = requireAuth(async (req: AuthenticatedRequest) => {
       appVersion.version,
       fileBlob,
       envInfo
-    ).catch((e) => {
-      console.error("Error triggering auto update:", e)
+    ).catch(() => {
+      console.error("Could not start the Homey auto-update")
     })
 
     return NextResponse.json(

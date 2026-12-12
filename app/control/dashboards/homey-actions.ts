@@ -4,8 +4,9 @@ import { auth } from "@/auth"
 import { z } from "zod"
 
 import { triggerFlow } from "@/lib/flows"
-import { controlsFor, homeyClient } from "@/lib/homey-devices"
+import { controlsFor } from "@/lib/homey-devices"
 import { prisma } from "@/lib/prisma"
+import { homeyClient } from "@/lib/session-token"
 
 import { flowIdSchema, layoutSchema, type Control } from "./schema"
 
@@ -31,7 +32,7 @@ async function deviceClient(boardId: string, deviceId: string) {
     !board.deviceIds.includes(deviceId)
   )
     throw new Error("Device not on dashboard")
-  const client = await homeyClient(board.userId, board.homeyId)
+  const client = await homeyClient(board.userId, { homeyId: board.homeyId })
   if (!client) throw new Error("Reconnect this Homey")
   return client
 }
@@ -39,7 +40,7 @@ export async function getZones(homeyId: string) {
   const userId = (await auth())?.user?.id
   if (!userId || typeof homeyId !== "string") return null
   try {
-    const client = await homeyClient(userId, homeyId)
+    const client = await homeyClient(userId, { homeyId })
     if (!client) return null
     const { data } = await client.get<unknown>("/zones/zone")
     return Object.entries(

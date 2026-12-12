@@ -1,37 +1,11 @@
-import axios from "axios"
 import { z } from "zod"
 
 import type { Control } from "@/app/control/dashboards/schema"
 
-import { prisma } from "./prisma"
-import { decryptToken } from "./token-encryption"
+import { homeyClient } from "./session-token"
 
-export async function homeyClient(userId: string, homeyId: string) {
-  const homey = await prisma.homey.findUnique({
-    where: { homeyId_userId: { homeyId, userId } },
-    select: {
-      remoteUrl: true,
-      sessionToken: true,
-      User: { select: { homeyToken: { select: { encryptionKey: true } } } },
-    },
-  })
-  const encryptionKey = homey?.User?.homeyToken?.encryptionKey
-  if (
-    !homey?.sessionToken ||
-    !encryptionKey ||
-    !homey.remoteUrl?.startsWith("https://")
-  )
-    return null
-  const token = decryptToken(homey.sessionToken, encryptionKey)
-  return axios.create({
-    baseURL: homey.remoteUrl + "/api/manager",
-    headers: { Authorization: "Bearer " + token },
-    timeout: 10000,
-    maxRedirects: 0,
-  })
-}
 export async function readDevices(userId: string, homeyId: string) {
-  const client = await homeyClient(userId, homeyId)
+  const client = await homeyClient(userId, { homeyId })
   if (!client) return null
   return (await client.get<unknown>("/devices/device")).data
 }

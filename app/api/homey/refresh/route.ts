@@ -1,112 +1,20 @@
-import { NextResponse } from "next/server"
-import axios from "axios"
+import { ReconnectHomey } from "@/lib/homey-cloud"
+import { refreshHomeys } from "@/lib/homey-sync"
 
-import { prisma } from "@/lib/prisma"
-import { getSessionTokenFromAccessToken } from "@/lib/session-token"
-import { storeApps } from "@/lib/store-apps"
-import { decryptToken } from "@/lib/token-encryption"
+import { requireAuth } from "../../middleware"
 
-import { AuthenticatedRequest, requireAuth } from "../../middleware"
-
-export const dynamic = "force-dynamic"
-
-export const POST = requireAuth(async (req: AuthenticatedRequest) => {
+export const POST = requireAuth(async (req) => {
   try {
-    const token = await prisma.homeyToken.findFirst({
-      where: { userId: req.auth.user.id },
-    })
-    const homeysOfUser = await prisma.homey.findMany({
-      where: { userId: req.auth.user.id },
-    })
-
-    const me = await axios.get(`https://api.athom.com/user/me`, {
-      headers: {
-        Authorization: `Bearer ${decryptToken(token?.accessToken!, token?.encryptionKey!)}`,
-      },
-    })
-
-    const homeysWithoutRemoteUrl = homeysOfUser.filter(
-      (homey) =>
-        homey.remoteUrl === "" ||
-        homey.remoteUrl === null ||
-        homey.localUrl === "" ||
-        homey.localUrl === null ||
-        homey.remoteForwardedUrl === "" ||
-        homey.remoteForwardedUrl === null
-    )
-
-    for (const newHomey of me.data.homeys) {
-      const homey = homeysWithoutRemoteUrl.find(
-        (homey) => homey.homeyId === newHomey.id
-      )
-
-      if (homey) {
-        await prisma.homey.update({
-          where: {
-            id: homey.id,
-          },
-          data: {
-            remoteUrl: newHomey.remoteUrl,
-            localUrl: newHomey.localUrlSecure,
-            remoteForwardedUrl: newHomey.remoteUrlForwarded,
-          },
-        })
-      } else if (!homeysOfUser.find((homey) => homey.homeyId === newHomey.id)) {
-        const sessionToken = await getSessionTokenFromAccessToken(
-          decryptToken(token?.accessToken!, token?.encryptionKey!),
-          newHomey.remoteUrl
-        )
-        await prisma.homey.create({
-          data: {
-            homeyId: newHomey.id,
-            userId: req.auth.user.id,
-            remoteUrl: newHomey.remoteUrl,
-            localUrl: newHomey.localUrlSecure,
-            remoteForwardedUrl: newHomey.remoteUrlForwarded,
-            sessionToken: sessionToken,
-          },
-        })
-      }
-    }
-
-    const homeys = await prisma.homey.findMany({
-      where: { userId: req.auth.user.id },
-    })
-
-    await Promise.all(
-      homeys.map(async (homey) => {
-        const listApps = await axios.get(
-          `${homey?.remoteUrl}/api/manager/apps/app`,
-          {
-            headers: {
-              Authorization: `Bearer ${decryptToken(
-                homey.sessionToken!,
-                token?.encryptionKey!
-              )}`,
-            },
-          }
-        )
-
-        const apps = Object.entries(listApps.data).map(
-          ([key, app]: [string, any]) => {
-            return {
-              id: key,
-              name: app.name,
-              version: app.version,
-              origin: app.origin,
-              channel: app.channel,
-              autoupdate: app.autoupdate,
-            }
-          }
-        )
-
-        await storeApps(apps, homey.id)
-      })
-    )
-
-    return NextResponse.json({ message: "Homeys refreshed" }, { status: 200 })
+    return Response.json(await refreshHomeys(req.auth.user.id))
   } catch (error) {
-    console.error(error)
-    return NextResponse.json({ error: "Failed to refresh" }, { status: 500 })
+    if (error instanceof ReconnectHomey)
+      return Response.json(
+        { error: "Reconnect your Homey account in Profile." },
+        { status: 401 }
+      )
+    return Response.json(
+      { error: "Could not refresh Homeys. Try again later." },
+      { status: 502 }
+    )
   }
 })

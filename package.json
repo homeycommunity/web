@@ -13,11 +13,11 @@
     "preview": "next build && next start",
     "typecheck": "next typegen && tsc --noEmit",
     "format:write": "prettier --write \"**/*.{ts,tsx,mdx}\" --cache",
-    "format:check": "prettier --check \"**/*.{ts,tsx,mdx}\" --cache"
+    "format:check": "prettier --check \"**/*.{ts,tsx,mdx}\" --cache",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
-    "@homeycommunity/homey-auth": "^0.0.1",
     "@hono/zod-validator": "^0.9.1",
     "@hookform/resolvers": "^5.4.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -86,6 +86,7 @@
     "prettier": "^3.10.2",
     "prisma": "^6.19.3",
     "tailwindcss": "^3.4.19",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
   "engines": {

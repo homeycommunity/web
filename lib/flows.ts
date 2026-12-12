@@ -1,9 +1,7 @@
-import axios from "axios"
 import { z } from "zod"
 
 import { parseApiKey, validateApiKey } from "./api-key"
-import { prisma } from "./prisma"
-import { decryptToken } from "./token-encryption"
+import { homeyClient } from "./session-token"
 
 export const flowBinding = z.object({
   flowHomeyId: z.string().min(1).max(191),
@@ -20,32 +18,13 @@ function canTrigger(flow: z.infer<typeof flowSchema>) {
 }
 
 async function manager(userId: string, flowHomeyId: string) {
-  const homey = await prisma.homey.findFirst({
-    where: { id: flowHomeyId, userId },
-    select: {
-      remoteUrl: true,
-      sessionToken: true,
-      User: { select: { homeyToken: { select: { encryptionKey: true } } } },
-    },
-  })
-  const encryptionKey = homey?.User?.homeyToken?.encryptionKey
-  if (
-    !homey?.sessionToken ||
-    !homey.remoteUrl?.startsWith("https://") ||
-    !encryptionKey
-  )
-    throw new Error("Reconnect this Homey")
-  const token = decryptToken(homey.sessionToken, encryptionKey)
-  return axios.create({
-    baseURL: homey.remoteUrl + "/api/manager/flow",
-    headers: { Authorization: "Bearer " + token },
-    timeout: 10000,
-    maxRedirects: 0,
-  })
+  const client = await homeyClient(userId, { id: flowHomeyId })
+  if (!client) throw new Error("Reconnect this Homey")
+  return client
 }
 export async function listFlows(userId: string, homeyId: string) {
   const client = await manager(userId, homeyId)
-  const response = await client.get("/flow")
+  const response = await client.get("/flow/flow")
   return Object.entries(z.record(z.string(), flowSchema).parse(response.data))
     .filter(([, flow]) => canTrigger(flow))
     .map(([id, flow]) => ({ id, name: flow.name }))
@@ -72,7 +51,7 @@ export async function triggerFlow({
   flowId,
 }: Binding & { userId: string }) {
   const client = await manager(userId, flowHomeyId)
-  const path = "/flow/" + flowId
+  const path = "/flow/flow/" + flowId
   const current = await client.get(path)
   if (!canTrigger(flowSchema.parse(current.data)))
     throw new Error("Flow cannot be triggered")

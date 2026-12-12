@@ -1,18 +1,18 @@
 import { prisma } from "@/lib/prisma"
 
-import { requireAuth } from "../../middleware"
+import { requireAuth, type AuthenticatedRequest } from "../../middleware"
 
 export const dynamic = "force-dynamic"
 
 export const GET = requireAuth(
   async (
-    request: Request,
+    request: AuthenticatedRequest,
     { params }: { params: Promise<{ identifier: string }> }
   ) => {
     const { identifier } = await params
 
     const homey = await prisma.homey.findFirst({
-      where: { homeyId: identifier },
+      where: { homeyId: identifier, userId: request.auth.user.id },
       include: { HomeyApp: true },
     })
     if (!homey) {

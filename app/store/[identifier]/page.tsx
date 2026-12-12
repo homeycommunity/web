@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation"
 import { auth } from "@/auth"
-import { Homey, HomeyApp } from "@prisma/client"
 
 import { prisma } from "@/lib/prisma"
 import { newestFirst } from "@/lib/store-versions"
@@ -16,18 +15,19 @@ export default async function StorePage({
   const params = await paramsPromise
 
   const session = await auth()
-  let homeys: (Homey & { HomeyApp: HomeyApp[] })[] = []
-  if (session?.user?.id) {
-    homeys = await prisma.homey.findMany({
-      where: {
-        userId: session.user.id,
-      },
-      include: {
-        HomeyApp: true,
-      },
-    })
-  }
-
+  const homeys = session?.user?.id
+    ? await prisma.homey.findMany({
+        where: { userId: session.user.id },
+        select: {
+          id: true,
+          name: true,
+          homeyId: true,
+          localUrl: true,
+          remoteForwardedUrl: true,
+          HomeyApp: { select: { appId: true } },
+        },
+      })
+    : []
   const app = await prisma.app.findFirst({
     where: {
       identifier: params.identifier,

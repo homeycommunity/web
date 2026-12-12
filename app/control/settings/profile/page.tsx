@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 
+import { homeyConfigured } from "@/lib/homey-oauth"
 import { prisma } from "@/lib/prisma"
 import { Card } from "@/components/ui/card"
 import { PageHeading } from "@/components/page-heading"
@@ -16,7 +17,29 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic"
 
-export default async function ProfilePage() {
+const messages = new Map([
+  ["connected", "Homey account connected."],
+  [
+    "partial",
+    "Connected. Some Homeys could not finish syncing. Try Refresh in My Homeys.",
+  ],
+  ["denied", "Homey did not grant access. You can try connecting again."],
+  [
+    "invalid",
+    "The code or sign-in request is invalid or expired. Start again.",
+  ],
+  [
+    "failed",
+    "Could not finish connecting to Homey. Try again or contact the site administrator.",
+  ],
+])
+
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ homey?: string }>
+}) {
+  const status = (await searchParams).homey
   const session = await auth()
 
   if (!session?.user) {
@@ -24,6 +47,7 @@ export default async function ProfilePage() {
   }
 
   const homeyToken = await prisma.homeyToken.findUnique({
+    select: { id: true },
     where: {
       userId: session.user.id,
     },
@@ -41,23 +65,15 @@ export default async function ProfilePage() {
       </Card>
       <Card className="p-6">
         <h2 className="text-xl font-semibold mb-4">Homey Connection</h2>
-        {homeyToken ? (
-          <p className="text-muted-foreground mb-6">
-            Manage your Homey account connection
-          </p>
-        ) : (
-          <p className="text-muted-foreground mb-6">
-            Connect your Homey account to access your devices and apps
+        {status && messages.has(status) && (
+          <p className="mb-4" role="status">
+            {messages.get(status)}
           </p>
         )}
-        <HomeyConnectionForm isConnected={!!homeyToken} />
-        <p className="text-muted-foreground mt-4">
-          Note: This is a workaround until we get credentials for OAuth from
-          Athom (Homey).
-        </p>
-        <p className="text-muted-foreground mt-4">
-          Disclaimer: We don&apos;t store your Athom (Homey) credentials.
-        </p>
+        <HomeyConnectionForm
+          isConnected={!!homeyToken}
+          configured={homeyConfigured()}
+        />
       </Card>
     </div>
   )

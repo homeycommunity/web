@@ -1,8 +1,8 @@
-import { url } from "inspector"
 import axios from "axios"
 import { connect } from "emitter-io"
 
 import { prisma } from "./prisma"
+import { installSession } from "./session-token"
 
 export const triggerAutoUpdate = async (
   identifier: string,
@@ -37,7 +37,7 @@ export const triggerAutoUpdate = async (
 
   for (const homeyApp of homeyApps) {
     const homey = homeyApp.homey
-    if (homey.sessionToken) {
+    if (homey.userId && homey.sessionToken) {
       const checkifHomeyHasApp = await prisma.homeyApp.findFirst({
         where: {
           homeyId: homey.id,
@@ -55,6 +55,12 @@ export const triggerAutoUpdate = async (
           }),
         })
       } else if (homey.remoteForwardedUrl) {
+        const session = await installSession(homey.userId, { id: homey.id })
+        if (
+          !session ||
+          session.homey.remoteForwardedUrl !== homey.remoteForwardedUrl
+        )
+          continue
         const response = await fetch(homey.remoteForwardedUrl)
         if (response.ok) {
           const formData = new FormData()
@@ -63,26 +69,33 @@ export const triggerAutoUpdate = async (
           formData.append("purgeSettings", "false")
           formData.append("debug", "false")
           // Use the store install endpoint to trigger installation
-          const installResponse = await fetch(`${url}/api/manager/devkit`, {
-            method: "POST",
-            body: formData,
-            headers: {
-              Authorization: `Bearer ${homey.sessionToken}`,
-            },
-          })
-
-          const updateApp = await axios.put(
-            `${homey.remoteForwardedUrl}/api/manager/apps/app/${identifier}`,
+          const installResponse = await fetch(
+            `${homey.remoteForwardedUrl}/api/manager/devkit`,
             {
-              origin: "devkit_install",
-              channel: "test",
-            },
-            { headers: { Authorization: `Bearer ${homey.sessionToken}` } }
+              method: "POST",
+              redirect: "error",
+              body: formData,
+              headers: {
+                Authorization: `Bearer ${session.sessionToken}`,
+              },
+            }
           )
 
           if (!installResponse.ok) {
             throw new Error("Failed to install Homey Community Store")
           }
+
+          await axios.put(
+            `${homey.remoteForwardedUrl}/api/manager/apps/app/${identifier}`,
+            {
+              origin: "devkit_install",
+              channel: "test",
+            },
+            {
+              maxRedirects: 0,
+              headers: { Authorization: `Bearer ${session.sessionToken}` },
+            }
+          )
         }
       }
     }

@@ -70,8 +70,8 @@ export async function withAuth<T>(
           return handler(req, context as T)
         }
       }
-    } catch (error) {
-      console.log(error)
+    } catch {
+      return new Response("Unauthorized", { status: 401 })
     }
   }
 

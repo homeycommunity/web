@@ -1,65 +1,23 @@
-import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
-import { PrismaClient } from "@prisma/client"
-import axios from "axios"
 
-import { decryptToken } from "@/lib/token-encryption"
+import { homeyClient } from "@/lib/session-token"
 
-export const dynamic = "force-dynamic"
 export async function GET(
-  req: NextRequest,
-  { params: paramsPromise }: { params: Promise<{ identifier: string }> }
+  _req: Request,
+  { params }: { params: Promise<{ identifier: string }> }
 ) {
-  const params = await paramsPromise
-  const session = await auth()
-  if (!session || !session.user) {
-    return NextResponse.json(
-      {
-        status: 401,
-        message: "Unauthorized",
-      },
-      {
-        status: 401,
-      }
+  const userId = (await auth())?.user?.id
+  if (!userId) return new Response(null, { status: 401 })
+  try {
+    const client = await homeyClient(userId, {
+      homeyId: (await params).identifier,
+    })
+    if (!client) return new Response(null, { status: 404 })
+    return Response.json((await client.get("/apps/app")).data)
+  } catch {
+    return Response.json(
+      { error: "Could not load Homey apps" },
+      { status: 502 }
     )
   }
-
-  const prisma = new PrismaClient()
-  const user = await prisma.user.findUnique({
-    where: {
-      email: session.user.email!,
-    },
-  })
-
-  if (!user) {
-    return NextResponse.json(
-      {
-        status: 401,
-        message: "Unauthorized",
-      },
-      { status: 401 }
-    )
-  }
-
-  const token = await prisma.homeyToken.findFirst({
-    where: {
-      userId: user.id,
-    },
-  })
-  const homey = await prisma.homey.findFirst({
-    where: {
-      userId: user.id,
-      homeyId: params.identifier,
-    },
-  })
-
-  const sessionToken = decryptToken(homey?.sessionToken!, token?.encryptionKey!)
-
-  const apps = await axios.get(`${homey?.remoteUrl}/api/manager/apps/app`, {
-    headers: {
-      Authorization: `Bearer ${sessionToken}`,
-    },
-  })
-
-  return NextResponse.json(apps.data)
 }

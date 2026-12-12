@@ -1,9 +1,7 @@
-import axios from "axios"
 import { Context } from "hono"
 import { describeRoute } from "hono-openapi"
 
-import { prisma } from "@/lib/prisma"
-import { decryptToken } from "@/lib/token-encryption"
+import { homeyClient } from "@/lib/session-token"
 
 export const homeyApps = {
   url: "/homey/:homeyId/apps",
@@ -15,28 +13,14 @@ export const homeyApps = {
   }),
   handler: async (c: Context) => {
     const apiKey = c.get("apiKey") as { userId: string }
-    const homey = await prisma.homey.findFirst({
-      where: {
-        userId: apiKey.userId,
-        homeyId: c.req.param("homeyId"),
-      },
-    })
-
-    const token = await prisma.homeyToken.findFirst({
-      where: {
-        userId: apiKey.userId,
-      },
-    })
-    const sessionToken = decryptToken(
-      homey?.sessionToken!,
-      token?.encryptionKey!
-    )
-
-    const apps = await axios.get(`${homey?.remoteUrl}/api/manager/apps/app`, {
-      headers: {
-        Authorization: `Bearer ${sessionToken}`,
-      },
-    })
-    return c.json(apps.data)
+    const homeyId = c.req.param("homeyId")
+    if (!homeyId) return c.json({ error: "Homey not found" }, 404)
+    try {
+      const client = await homeyClient(apiKey.userId, { homeyId })
+      if (!client) return c.json({ error: "Homey not connected" }, 404)
+      return c.json((await client.get("/apps/app")).data)
+    } catch {
+      return c.json({ error: "Could not load Homey apps" }, 502)
+    }
   },
 }

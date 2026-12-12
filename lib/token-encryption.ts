@@ -11,12 +11,11 @@ class TokenEncryptionError extends Error {
   }
 }
 
-function getEnvironmentKey(): string {
-  const envKey =
-    process.env?.ENCRYPTION_SECRET ?? "a344aa4499754f209ae0d0072a6a50bd"
-  if (!envKey) {
+export function getEnvironmentKey(): string {
+  const envKey = process.env.ENCRYPTION_SECRET
+  if (!envKey || !/^[a-f0-9]{32}/i.test(envKey)) {
     throw new TokenEncryptionError(
-      "ENCRYPTION_SECRET environment variable is not set"
+      "ENCRYPTION_SECRET must start with 32 hex characters"
     )
   }
   return envKey
@@ -30,7 +29,7 @@ function combineKeys(userKey: string, envKey: string): Buffer {
 
 /**
  * Generates a secure random encryption key
- * @returns A 32-byte (64 character) hex string
+ * @returns A 16-byte (32 character) hex string
  */
 export function generateEncryptionKey(): string {
   return randomBytes(16).toString("hex")
@@ -39,7 +38,7 @@ export function generateEncryptionKey(): string {
 /**
  * Encrypts a token using AES-256-GCM with combined user and environment keys
  * @param token - The token to encrypt
- * @param userKey - A 32-byte hex string encryption key
+ * @param userKey - A 16-byte hex string encryption key
  * @returns Encrypted token string in format 'iv:encrypted:authTag'
  * @throws {TokenEncryptionError} If encryption fails or key is invalid
  */
@@ -75,7 +74,7 @@ export function encryptToken(token: string, userKey: string): string {
 /**
  * Decrypts an encrypted token using combined user and environment keys
  * @param encryptedData - The encrypted token string in format 'iv:encrypted:authTag'
- * @param userKey - The 32-byte hex string encryption key used for encryption
+ * @param userKey - The 16-byte hex string encryption key used for encryption
  * @returns The decrypted token string
  * @throws {TokenEncryptionError} If decryption fails or inputs are invalid
  */

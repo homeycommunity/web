@@ -4,7 +4,7 @@ The website uses Next.js 16 and Node.js 26. Railpack reads `engines.node` from `
 
 ## Build and verify
 
-Use a GitHub Packages account with read access to `@homeycommunity/homey-auth`. Install development dependencies in the build stage for Prisma, TypeScript and Tailwind CSS.
+Install development dependencies in the build stage for Prisma, TypeScript and Tailwind CSS. All npm dependencies are public.
 
 ```bash
 npm ci --include=dev
@@ -14,6 +14,23 @@ npm start
 ```
 
 The build generates Prisma Client and runs Next.js with Turbopack. Page generation uses two workers to limit peak memory. Next.js 16 runs TypeScript checks during the build. Run ESLint separately with `npm run lint`.
+
+## Connect a Homey account
+
+1. Register a web OAuth client with Athom. Set the callback to `https://<site-host>/api/homey/auth/callback` and grant the client access to the Homey features the site uses. Set `AUTH_URL` to the public site origin and set `ATHOM_CLIENT_ID` and `ATHOM_CLIENT_SECRET` on the server. Keep these separate from the site's Logto credentials.
+2. Set a stable server-only `ENCRYPTION_SECRET` with at least 32 hexadecimal characters. Existing installations must keep their original value. The legacy AES-GCM format uses the first 32 hex characters together with a per-user key. Accounts that relied on the former built-in fallback, changed OAuth clients or lost their encryption key need to reconnect.
+3. Apply `npm run migrate:deploy` before starting the new server. The migrations widen the encrypted access and refresh columns to `TEXT` and add `homey_authorizations` for pending sign-ins. Keep the widened columns if rolling back the application.
+4. Open **Profile → Connect Homey**. Sign in and approve access on Homey. Check **My Homeys → Refresh** and open a dashboard. **Reconnect Homey** replaces the authorization. **Disconnect** deletes local grants, sessions and synced Homeys, and keeps dashboard layouts.
+
+The browser flow follows the authorization-code grant used by `homey@4.6.4` and `homey-api@3.21.3`. The website uses its own callback and client credentials. Homey handles passwords and two-factor authentication. Browserless is no longer needed.
+
+To keep Profile open, choose **Open Homey in a new tab**. Approve access and return to the original tab. If it is still waiting, copy the confirmation code from the new tab and select **Confirm code** in Profile. Only use the code from this website. It works once in the same browser and account for up to five minutes. **Cancel** clears the pending sign-in. Starting another sign-in in this browser replaces the previous attempt.
+
+For scheduled sync, send `GET /api/roller` with the server's `ROLLER_KEY` in the `x-roller-key` header every 10 minutes. It refreshes grants due within 15 minutes. Check the returned `failed` and `offline` counts. Manual refresh and Homey requests also renew expiring grants on demand. A rejected session can trigger one retry of a read. Device writes and Flow triggers are never replayed automatically.
+
+The installer can still POST a `token` object to `/api/hcs/authorize` with `access_token`, optional `refresh_token`, and `expires_in` in seconds or `expires_at` as an ISO timestamp or Unix time. Refresh requires a grant issued for the configured OAuth client. The server discovers the authorized Homeys from Athom. Direct installers use `sessionToken` from `GET /api/hcs/homey-token/<homeyId>`. The response no longer includes the account-wide `token` field.
+
+Run `npm test` for OAuth checks. To include the concurrency and session tests, set `HOMEY_TEST_DATABASE_URL` to a separate migrated MySQL database. The tests use simulated Homey responses.
 
 ## License
 

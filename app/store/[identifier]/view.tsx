@@ -32,7 +32,10 @@ export function StoreIdentifierView({
   homeys,
 }: {
   app: App & { versions: AppVersion[]; author: User }
-  homeys: (Homey & { HomeyApp: HomeyApp[] })[]
+  homeys: (Pick<
+    Homey,
+    "id" | "name" | "homeyId" | "localUrl" | "remoteForwardedUrl"
+  > & { HomeyApp: Pick<HomeyApp, "appId">[] })[]
 }) {
   const [selectedVersion, setSelectedVersion] = useState(app.versions[0])
   const appInfo = selectedVersion.appinfo as unknown as AppInfo
@@ -54,7 +57,13 @@ export function StoreIdentifierView({
         method: "GET",
         credentials: "include",
       })
+      if (!homeyResponse.ok) throw new Error("Refresh your Homey connection")
       const homey = await homeyResponse.json()
+      if (
+        !homey.sessionToken ||
+        ![homey.localUrl, homey.remoteForwardedUrl].includes(url)
+      )
+        throw new Error("Refresh your Homey connection")
 
       // Download the store
       const storeResponse = await fetch(
@@ -97,7 +106,6 @@ export function StoreIdentifierView({
 
       toast.success("Successfully installed " + app.name)
     } catch (error) {
-      console.error("Installation error:", error)
       toast.error("Failed to install " + app.name)
     } finally {
       setIsInstalling(false)
