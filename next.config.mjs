@@ -3,6 +3,9 @@ import { withSentryConfig } from "@sentry/nextjs/config"
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: { cpus: 2 },
+  // Resolve optional schema adapters only when Hono uses them.
+  serverExternalPackages: ["hono-openapi"],
   env: {
     NEXT_PUBLIC_URL: process.env.AUTH_URL,
   },

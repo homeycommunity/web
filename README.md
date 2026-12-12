@@ -1,21 +1,19 @@
-# next-template
+# Homey Community Space
 
-A Next.js 13 template for building apps with Radix UI and Tailwind CSS.
+The website uses Next.js 16 and Node.js 26. Railpack reads `engines.node` from `package.json` unless a higher-priority setting such as `RAILPACK_NODE_VERSION` overrides it.
 
-## Usage
+## Build and verify
+
+Use a GitHub Packages account with read access to `@homeycommunity/homey-auth`. Install development dependencies in the build stage for Prisma, TypeScript and Tailwind CSS.
 
 ```bash
-npx create-next-app -e https://github.com/shadcn/next-template
+npm ci --include=dev
+npm run build
+npm run lint
+npm start
 ```
 
-## Features
-
-- Next.js 13 App Directory
-- Radix UI Primitives
-- Tailwind CSS
-- Icons from [Lucide](https://lucide.dev)
-- Dark mode with `next-themes`
-- Tailwind CSS class sorting, merging and linting.
+The build generates Prisma Client and runs Next.js with Turbopack. Page generation uses two workers to limit peak memory. Next.js 16 runs TypeScript checks during the build. Run ESLint separately with `npm run lint`.
 
 ## License
 
