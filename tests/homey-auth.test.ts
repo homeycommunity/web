@@ -39,6 +39,40 @@ test("Homey sign-in is bound to the browser and the signed-in user", async () =>
   assert(!validHomeyState("owner", tab.nonce.split(".")[1], tabState))
 })
 
+test("local Homey authorization returns to /auth on the configured loopback port", async (t) => {
+  const { startHomeyOAuth } = await import("../lib/homey-oauth")
+  const { GET } = await import("../app/auth/route")
+  const original = process.env.AUTH_URL
+  t.after(() => {
+    process.env.AUTH_URL = original
+  })
+  assert.equal(GET(new Request("https://site.example/auth")).status, 404)
+  for (const host of ["127.0.0.1", "localhost", "[::1]"]) {
+    const origin = `http://${host}:31234`
+    process.env.AUTH_URL = origin
+    const { url } = startHomeyOAuth("owner")
+    assert.equal(url.searchParams.get("redirect_uri"), origin + "/auth")
+    const state = url.searchParams.get("state")!
+    const response = GET(
+      new Request(
+        origin +
+          "/auth?code=one%2Btwo&state=" +
+          state +
+          "&next=https://other.example"
+      )
+    )
+    assert.equal(response.status, 303)
+    assert.equal(
+      response.headers.get("location"),
+      origin + "/api/homey/auth/callback?state=" + state + "&code=one%2Btwo"
+    )
+    assert.equal(response.headers.get("cache-control"), "no-store")
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer")
+  }
+  process.env.AUTH_URL = "http://localhost.example"
+  assert.throws(() => startHomeyOAuth("owner"), /HTTPS/)
+})
+
 test("authorization and refresh use client authentication and respect rotation", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1) })
   const { exchangeGrant, installerGrant, ReconnectHomey } =
@@ -49,6 +83,7 @@ test("authorization and refresh use client authentication and respect rotation",
     assert.equal(config.auth?.username, process.env.ATHOM_CLIENT_ID)
     assert(config.auth?.password === process.env.ATHOM_CLIENT_SECRET)
     const form = new URLSearchParams(config.data)
+    assert(!form.has("redirect_uri"))
     calls++
     const first = calls === 1
     assert.equal(

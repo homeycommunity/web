@@ -9,20 +9,24 @@ const cloud = axios.create({
 
 export class ReconnectHomey extends Error {}
 
+export const homeyCallbackPath = "/api/homey/auth/callback"
+
+export function isLoopbackSite(site: URL) {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(site.hostname)
+}
+
 export function homeyOAuth() {
   const { AUTH_URL, ATHOM_CLIENT_ID, ATHOM_CLIENT_SECRET } = process.env
   if (!AUTH_URL || !ATHOM_CLIENT_ID || !ATHOM_CLIENT_SECRET) {
     throw new Error("Missing Homey OAuth settings")
   }
-  const callback = new URL("/api/homey/auth/callback", AUTH_URL)
-  if (
-    callback.protocol !== "https:" &&
-    !["localhost", "127.0.0.1"].includes(callback.hostname)
-  ) {
+  const site = new URL(AUTH_URL)
+  const local = isLoopbackSite(site)
+  if (site.protocol !== "https:" && !(local && site.protocol === "http:")) {
     throw new Error("Homey requires HTTPS")
   }
   return {
-    callback,
+    callback: new URL(local ? "/auth" : homeyCallbackPath, site.origin),
     clientId: ATHOM_CLIENT_ID,
     clientSecret: ATHOM_CLIENT_SECRET,
   }

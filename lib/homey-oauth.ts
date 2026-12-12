@@ -1,11 +1,15 @@
 import { createHash, randomBytes } from "node:crypto"
 
-import { homeyAuthorizationUrl, homeyOAuth } from "./homey-cloud"
+import {
+  homeyAuthorizationUrl,
+  homeyCallbackPath,
+  homeyOAuth,
+} from "./homey-cloud"
 import { getEnvironmentKey } from "./token-encryption"
 
 export const oauthCookie = "homey-link"
 export const cookieOptions = {
-  path: "/api/homey/auth/callback",
+  path: homeyCallbackPath,
   httpOnly: true,
   sameSite: "lax",
   secure: process.env.NODE_ENV === "production",

@@ -24,6 +24,10 @@ The build generates Prisma Client and runs Next.js with Turbopack. Page generati
 
 The browser flow follows the authorization-code grant used by `homey@4.6.4` and `homey-api@3.21.3`. The website uses its own callback and client credentials. Homey handles passwords and two-factor authentication. Browserless is no longer needed.
 
+For local development, set `AUTH_URL` to the exact origin you open in the browser, for example `http://127.0.0.1:3000`. Register `http://127.0.0.1:3000/auth` with your development OAuth client. The site preserves the configured loopback host and port. Keep the same host throughout sign-in so the browser sends the session cookie.
+
+The CLI uses `https://cli.athom.com` as its OAuth redirect and then forwards the code to its local `/auth` listener. A locally running site receives the return directly at `/auth` and passes it to the same state-checked callback as hosted sign-in. Hosted sites keep the HTTPS callback in step 1. Code exchange and refresh both omit `redirect_uri`.
+
 To keep Profile open, choose **Open Homey in a new tab**. Approve access and return to the original tab. If it is still waiting, copy the confirmation code from the new tab and select **Confirm code** in Profile. Only use the code from this website. It works once in the same browser and account for up to five minutes. **Cancel** clears the pending sign-in. Starting another sign-in in this browser replaces the previous attempt.
 
 For scheduled sync, send `GET /api/roller` with the server's `ROLLER_KEY` in the `x-roller-key` header every 10 minutes. It refreshes grants due within 15 minutes. Check the returned `failed` and `offline` counts. Manual refresh and Homey requests also renew expiring grants on demand. A rejected session can trigger one retry of a read. Device writes and Flow triggers are never replayed automatically.
