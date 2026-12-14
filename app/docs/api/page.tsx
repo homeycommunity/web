@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { Accordion } from "components/ui/accordion"
 import { Button } from "components/ui/button"
 import { Card, CardContent, CardHeader } from "components/ui/card"
@@ -123,6 +124,20 @@ export default function ApiDocsPage() {
         title="API documentation"
         description="Explore the Homey Store API and try requests in your browser."
       />
+      <Link
+        className="surface-link flex items-center justify-between gap-4"
+        href="/mcp"
+      >
+        <span>
+          <strong>Connecting an AI assistant?</strong>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            Configure the MCP server and grant access to one Flow.
+          </span>
+        </span>
+        <span className="shrink-0 text-sm font-bold text-primary">
+          MCP setup →
+        </span>
+      </Link>
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">

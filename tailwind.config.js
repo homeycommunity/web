@@ -12,7 +12,7 @@ module.exports = {
       center: true,
       padding: { DEFAULT: "1.25rem", md: "2rem" },
       screens: {
-        "2xl": "1280px",
+        "2xl": "1304px",
       },
     },
     extend: {

@@ -4,15 +4,30 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 
 import { getHistory, setDevice } from "./homey-actions"
-import type { Control, DeviceTile } from "./schema"
+import type { ChartRange, Control, DeviceTile } from "./schema"
+import { Trend } from "./trend"
 
-function History({ boardId, deviceId }: { boardId: string; deviceId: string }) {
-  const [log, setLog] = useState("")
-  const [range, setRange] = useState<"last24Hours" | "last7Days">("last24Hours")
+function History({
+  boardId,
+  deviceId,
+  pinned,
+  highlight,
+}: {
+  boardId: string
+  deviceId: string
+  pinned?: ChartRange
+  highlight?: string
+}) {
+  const [log, setLog] = useState(
+    pinned && highlight ? "homey:device:" + deviceId + ":" + highlight : ""
+  )
+  const [range, setRange] = useState<ChartRange>(pinned ?? "last24Hours")
   const { data, isPending, refetch, isFetching } = useQuery({
     queryKey: ["history", boardId, deviceId, log, range],
     queryFn: () => getHistory(boardId, deviceId, log, range),
     retry: false,
+    refetchInterval: pinned ? 300000 : false,
+    staleTime: 60000,
     gcTime: 0,
   })
   if (isPending) return <p role="status">Loading Homey Insights…</p>
@@ -24,31 +39,19 @@ function History({ boardId, deviceId }: { boardId: string; deviceId: string }) {
     )
   if (!data.active) return <p>No numeric Insights logs for this device.</p>
   const { active, points } = data
-  const low = points.reduce(
-    (min, point) => Math.min(min, point.value),
-    Infinity
+  const chart = (
+    <Trend points={points} title={active.title} units={active.units} />
   )
-  const high = points.reduce(
-    (max, point) => Math.max(max, point.value),
-    -Infinity
-  )
-  const start = points[0]?.time
-  const end = points.at(-1)?.time ?? start
-  const coordinates = points
-    .map(({ time, value }) =>
-      [
-        (100 * (time - start)) / (end - start || 1),
-        high === low ? 25 : 48 - (46 * (value - low)) / (high - low),
-      ].join(",")
+  if (pinned)
+    return (
+      <div className="space-y-2 text-sm">
+        <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+          <span className="break-all">{active.title}</span>
+          <span>{range === "last24Hours" ? "24h" : "7 days"}</span>
+        </div>
+        {chart}
+      </div>
     )
-    .join(" ")
-  const format = (time: number) =>
-    new Date(time).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    })
   return (
     <div className="space-y-3 text-sm">
       <select
@@ -86,38 +89,7 @@ function History({ boardId, deviceId }: { boardId: string; deviceId: string }) {
           Reload
         </Button>
       </div>
-      {points.length < 2 ? (
-        <p>Not enough readings for this period.</p>
-      ) : (
-        <figure>
-          <svg
-            viewBox="0 0 100 50"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={
-              active.title + " from " + format(start) + " to " + format(end)
-            }
-            className="h-28 w-full rounded-lg bg-muted/50 text-primary"
-          >
-            <polyline
-              fill="none"
-              stroke="currentColor"
-              vectorEffect="non-scaling-stroke"
-              strokeWidth="2"
-              points={coordinates}
-            />
-          </svg>
-          <figcaption className="mt-2 space-y-1">
-            <div className="flex justify-between gap-2 text-xs text-muted-foreground">
-              <span>{format(start)}</span>
-              <span>{format(end)}</span>
-            </div>
-            <p>
-              Min {low} {active.units} · Max {high} {active.units}
-            </p>
-          </figcaption>
-        </figure>
-      )}
+      {chart}
     </div>
   )
 }
@@ -174,11 +146,15 @@ function Adjust({
 
 export function DeviceTools({
   boardId,
+  chart,
+  highlight,
   homeyId,
   tile,
   canWrite,
 }: {
   boardId: string
+  chart?: ChartRange
+  highlight: string
   homeyId: string
   tile: DeviceTile
   canWrite: boolean
@@ -214,6 +190,14 @@ export function DeviceTools({
   }
   return (
     <div className="space-y-3">
+      {chart && !history && (
+        <History
+          boardId={boardId}
+          deviceId={tile.id}
+          pinned={chart}
+          highlight={highlight}
+        />
+      )}
       {canWrite && tile.controls.length > 0 && (
         <fieldset disabled={busy} className="min-w-0 space-y-3">
           {tile.controls.map((control) => (
@@ -236,7 +220,13 @@ export function DeviceTools({
         aria-expanded={history}
         onClick={() => setHistory(!history)}
       >
-        {history ? "Hide history" : "Show history"}
+        {history
+          ? chart
+            ? "Back to pinned chart"
+            : "Hide history"
+          : chart
+            ? "Explore chart"
+            : "Show history"}
       </Button>
       {history && <History boardId={boardId} deviceId={tile.id} />}
     </div>

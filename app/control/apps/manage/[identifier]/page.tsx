@@ -1,7 +1,9 @@
+import Link from "next/link"
+import { redirect } from "next/navigation"
 import { auth } from "@/auth"
-import { PrismaClient } from "@prisma/client"
-import { AlertCircle } from "lucide-react"
+import { AlertCircle, ArrowLeft } from "lucide-react"
 
+import { prisma } from "@/lib/prisma"
 import {
   Card,
   CardContent,
@@ -21,33 +23,19 @@ export default async function ControlAppsManagePage({
 }) {
   const { identifier } = await params
 
-  const prisma = new PrismaClient()
-  const session = await auth()
-  const user = await prisma.user.findUnique({
-    where: {
-      email: session?.user?.email!,
-    },
-  })
-
+  const userId = (await auth())?.user?.id
+  if (!userId) redirect("/")
   const app = await prisma.app.findFirst({
-    where: {
-      author: {
-        id: user?.id,
-      },
-      identifier,
-    },
-    include: {
-      versions: true,
-    },
+    where: { authorId: userId, identifier },
   })
 
   if (!app) {
     return (
-      <section className="container max-w-3xl mx-auto py-10">
+      <section className="container mx-auto max-w-3xl py-10">
         <Card className="border-destructive">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive" />
+              <AlertCircle className="size-5 text-destructive" />
               <CardTitle className="text-destructive">App Not Found</CardTitle>
             </div>
             <CardDescription>
@@ -63,15 +51,35 @@ export default async function ControlAppsManagePage({
   return (
     <section className="container max-w-3xl">
       <div>
+        <Link
+          className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-muted-foreground hover:text-primary"
+          href="/control/apps"
+        >
+          <ArrowLeft className="size-4" />
+          My apps
+        </Link>
         <PageHeading
           title="Manage app"
           description={"Update the details for " + app.name}
         />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-secondary p-4">
+          <code className="break-all text-sm">{app.identifier}</code>
+          <Link
+            className="text-sm font-bold text-secondary-foreground hover:underline"
+            href={
+              "/control/apps/manage/" +
+              encodeURIComponent(app.identifier) +
+              "/versions/create"
+            }
+          >
+            Upload new version →
+          </Link>
+        </div>
         <Card>
           <CardHeader>
-            <CardTitle>App Details</CardTitle>
+            <CardTitle>Store listing</CardTitle>
             <CardDescription>
-              Make changes to your app&apos;s information
+              This is how the app appears in the community store.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -10,12 +10,19 @@ import { CreateKeyDialog } from "./components/create-key-dialog"
 import { SuccessKeyDialog } from "./components/success-key-dialog"
 import { ApiKey, FormValues, HomeyOption } from "./types"
 
-export function ApiKeysForm({ homeys }: { homeys: HomeyOption[] }) {
+export function ApiKeysForm({
+  homeys,
+  startFlow,
+}: {
+  homeys: HomeyOption[]
+  startFlow: boolean
+}) {
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([])
   const [newKey, setNewKey] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startFlow)
+  const [flowOnly, setFlowOnly] = useState(startFlow)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -109,7 +116,7 @@ export function ApiKeysForm({ homeys }: { homeys: HomeyOption[] }) {
         {error && !open && (
           <div
             role="alert"
-            className="mb-4 p-4 text-sm text-destructive bg-destructive/15 border border-destructive rounded-lg"
+            className="mb-4 rounded-lg border border-destructive bg-destructive/15 p-4 text-sm text-destructive"
           >
             {error}
           </div>
@@ -119,11 +126,12 @@ export function ApiKeysForm({ homeys }: { homeys: HomeyOption[] }) {
             disabled={loading}
             onClick={() => {
               setError(null)
+              setFlowOnly(false)
               setOpen(true)
             }}
             className="group w-full sm:w-auto"
           >
-            <Key className="mr-2 h-4 w-4 transition-transform group-hover:scale-110" />
+            <Key className="mr-2 size-4 transition-transform group-hover:scale-110" />
             Create API Key
           </Button>
         </div>
@@ -139,6 +147,7 @@ export function ApiKeysForm({ homeys }: { homeys: HomeyOption[] }) {
       {open && (
         <CreateKeyDialog
           homeys={homeys}
+          flowOnly={flowOnly}
           error={error}
           open={open}
           onOpenChange={setOpen}

@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   PanelsTopLeft,
   UserRound,
+  Workflow,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils"
 const links = [
   { href: "/control", title: "Overview", Icon: LayoutGrid },
   { href: "/control/dashboards", title: "Dashboards", Icon: PanelsTopLeft },
+  { href: "/flows", title: "Flow Studio", Icon: Workflow },
   { href: "/control/homeys", title: "My Homeys", Icon: House },
   { href: "/control/apps", title: "My apps", Icon: Blocks },
   { href: "/control/settings/api-keys", title: "API keys", Icon: KeyRound },
@@ -29,7 +31,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
         <p className="eyebrow mb-4 hidden px-3 lg:block">Workspace</p>
         <nav
           aria-label="Workspace"
-          className="grid grid-cols-3 gap-1 rounded-2xl border bg-card p-1.5 sm:grid-cols-6 lg:grid-cols-1 lg:border-none lg:bg-transparent lg:p-0"
+          className="grid grid-cols-3 gap-1 rounded-2xl border bg-card p-1.5 sm:grid-cols-7 lg:grid-cols-1 lg:p-2"
         >
           {links.map(({ href, title, Icon }) => {
             const active =
@@ -41,9 +43,9 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-xs font-semibold lg:flex-row lg:gap-3 lg:px-3 lg:py-3 lg:text-sm",
+                  "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-xs font-semibold lg:flex-row lg:gap-3 lg:p-3 lg:text-sm",
                   active
-                    ? "bg-secondary text-secondary-foreground"
+                    ? "bg-secondary text-secondary-foreground ring-1 ring-inset ring-primary/25"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
@@ -54,7 +56,7 @@ export default function Workspace({ children }: { children: React.ReactNode }) {
           })}
         </nav>
       </aside>
-      <div className="min-w-0 [&>.container]:mx-0 [&>.container]:px-0 [&>.container]:py-0">
+      <div className="min-w-0 [&>.container]:mx-0 [&>.container]:p-0">
         {children}
       </div>
     </div>

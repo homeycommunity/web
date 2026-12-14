@@ -32,38 +32,45 @@ export const SessionMenu = ({ session }: SessionMenuProps) => {
             "rounded-full text-sm font-medium hover:bg-primary/10 transition-colors h-10 px-3 gap-3",
         })}
       >
-        <User className="h-6 w-6" />
-        <span className="hidden sm:inline-block max-w-[100px] truncate">
+        <User className="size-6" />
+        <span className="hidden max-w-[100px] truncate sm:inline-block">
           {session?.name || "Account"}
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-48 mt-2 rounded-xl border border-primary/10 bg-popover"
+        className="mt-2 w-48 rounded-xl border border-primary/10 bg-popover"
         sideOffset={8}
       >
         <DropdownMenuItem
-          onClick={() => router.push("/control/settings/profile")}
-          className="cursor-pointer rounded-lg hover:bg-primary/10 transition-colors py-2.5 px-3"
+          onClick={() => router.push("/control")}
+          className="cursor-pointer gap-2 py-2.5"
         >
-          <UserCog className="h-4 w-4 mr-2" />
+          <User className="size-4" />
+          My workspace
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => router.push("/control/settings/profile")}
+          className="cursor-pointer rounded-lg px-3 py-2.5 transition-colors hover:bg-primary/10"
+        >
+          <UserCog className="mr-2 size-4" />
           Profile Settings
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => router.push("/control/apps")}
-          className="cursor-pointer rounded-lg hover:bg-primary/10 transition-colors py-2.5 px-3"
+          className="cursor-pointer rounded-lg px-3 py-2.5 transition-colors hover:bg-primary/10"
         >
-          <BlocksIcon className="h-4 w-4 mr-2" />
+          <BlocksIcon className="mr-2 size-4" />
           My Apps
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => router.push("/control/settings/api-keys")}
-          className="cursor-pointer rounded-lg hover:bg-primary/10 transition-colors py-2.5 px-3"
+          className="cursor-pointer rounded-lg px-3 py-2.5 transition-colors hover:bg-primary/10"
         >
-          <Key className="h-4 w-4 mr-2" />
+          <Key className="mr-2 size-4" />
           API Keys
         </DropdownMenuItem>
-        <DropdownMenuSeparator className="bg-primary/10" />
+        <DropdownMenuSeparator className="bg-border" />
         <Logout />
       </DropdownMenuContent>
     </DropdownMenu>

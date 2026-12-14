@@ -1,7 +1,9 @@
+import Link from "next/link"
+import { redirect } from "next/navigation"
 import { auth } from "@/auth"
-import { PrismaClient } from "@prisma/client"
-import { Upload } from "lucide-react"
+import { ArrowLeft, Upload } from "lucide-react"
 
+import { prisma } from "@/lib/prisma"
 import {
   Card,
   CardContent,
@@ -21,29 +23,15 @@ export default async function ControlAppsCreateVersionPage({
 }) {
   const { identifier } = await params
 
-  const prisma = new PrismaClient()
-  const session = await auth()
-  const user = await prisma.user.findUnique({
-    where: {
-      email: session?.user?.email!,
-    },
-  })
-
+  const userId = (await auth())?.user?.id
+  if (!userId) redirect("/")
   const app = await prisma.app.findFirst({
-    where: {
-      author: {
-        id: user?.id,
-      },
-      identifier,
-    },
-    include: {
-      versions: true,
-    },
+    where: { authorId: userId, identifier },
   })
 
   if (!app) {
     return (
-      <section className="container max-w-3xl mx-auto py-10">
+      <section className="container mx-auto max-w-3xl py-10">
         <Card className="border-destructive">
           <CardHeader>
             <CardTitle className="text-destructive">App Not Found</CardTitle>
@@ -60,6 +48,13 @@ export default async function ControlAppsCreateVersionPage({
   return (
     <section className="container max-w-3xl">
       <div>
+        <Link
+          className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-muted-foreground hover:text-primary"
+          href="/control/apps"
+        >
+          <ArrowLeft className="size-4" />
+          My apps
+        </Link>
         <PageHeading
           title="New version"
           description={"Publish a release for " + app.name}
@@ -68,10 +63,11 @@ export default async function ControlAppsCreateVersionPage({
           <CardHeader>
             <div className="flex items-center gap-2">
               <Upload className="size-5 text-primary" />
-              <CardTitle>Upload New Version</CardTitle>
+              <CardTitle>App package</CardTitle>
             </div>
             <CardDescription>
-              Upload a new version of your app package (.tar.gz)
+              Choose the .tar.gz archive for{" "}
+              <code className="break-all">{app.identifier}</code>.
             </CardDescription>
           </CardHeader>
           <CardContent>

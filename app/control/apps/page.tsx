@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 
 import { prisma } from "@/lib/prisma"
+import { newestFirst } from "@/lib/store-versions"
 import {
   Table,
   TableBody,
@@ -21,7 +22,7 @@ export default async function Page() {
   const apps = await prisma.app.findMany({
     where: { authorId: session.user.id },
     include: {
-      versions: true,
+      versions: { orderBy: newestFirst, select: { version: true } },
     },
   })
 
@@ -68,7 +69,7 @@ export default async function Page() {
                   Version
                 </TableHead>
                 <TableHead className="h-11 text-sm font-semibold">
-                  Push Version
+                  Upload
                 </TableHead>
                 <TableHead className="h-11 text-sm font-semibold">
                   Delete

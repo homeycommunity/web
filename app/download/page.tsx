@@ -1,5 +1,12 @@
+import Link from "next/link"
 import { Octokit } from "@octokit/rest"
-import { Apple, Computer, Download } from "lucide-react"
+import {
+  Apple,
+  ArrowUpRight,
+  Computer,
+  Download,
+  PackageOpen,
+} from "lucide-react"
 
 import { siteConfig } from "@/config/site"
 import {
@@ -9,189 +16,142 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { PageHeading } from "@/components/page-heading"
 
-export const fetchCache = "force-no-store"
 export const dynamic = "force-dynamic"
-
+export const metadata = { title: "Desktop installer" }
+const releases = "https://github.com/homeycommunity/desktop/releases"
+const help = [
+  [
+    "Windows or macOS blocked the installer",
+    "Check the filename and publisher against the project release. If verification fails or macOS reports a damaged file, stop and download a fresh copy from GitHub. Ask the community before opening an unfamiliar file.",
+  ],
+  [
+    "The installer cannot find my Homey",
+    "Connect your computer and Homey to the same network. Check that Homey is online and the installer has permission to use your local network.",
+  ],
+  [
+    "The installation timed out",
+    "Check the apps on Homey before trying again. If the Community Store is missing, check your internet connection and available space, then reopen the installer.",
+  ],
+]
 export default async function DownloadPage() {
-  const octokit = new Octokit({
-    auth: process.env.GITHUB_TOKEN,
-  })
-
+  const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN })
   const release = await octokit.repos
-    .getLatestRelease({ repo: "desktop", owner: "homeycommunity" })
+    .getLatestRelease({
+      repo: "desktop",
+      owner: "homeycommunity",
+      request: { timeout: 6000 },
+    })
     .then((response) => response.data)
     .catch(() => null)
   return (
-    <section className="container max-w-5xl px-5 py-10">
+    <main className="container max-w-5xl py-10 md:py-14">
       <PageHeading
+        eyebrow="Community Store"
         title="Desktop installer"
-        description="Choose your computer’s operating system to install the Community Store on your Homey."
+        description="Install the Community Store on your Homey from a Windows PC or Mac on the same network."
       />
       {release ? (
-        <p className="mb-4 inline-block rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground">
-          Version {release.tag_name}
-        </p>
+        <a
+          href={release.html_url}
+          className="mb-5 inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-bold text-secondary-foreground"
+        >
+          <PackageOpen className="size-4" />
+          Release {release.tag_name}
+          <ArrowUpRight className="size-4" />
+        </a>
       ) : (
-        <p role="alert" className="mb-4">
+        <p role="alert" className="mb-5">
           We couldn’t load the latest release.{" "}
-          <a className="underline" href="/download">
+          <a className="text-primary underline" href="/download">
             Try again
           </a>
         </p>
       )}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {[
-          { platform: "Windows", extension: ".exe", Icon: Computer },
-          { platform: "macOS", extension: ".dmg", Icon: Apple },
-        ].map(({ platform, extension, Icon }) => {
-          const asset = release?.assets.find((asset) =>
+          {
+            platform: "Windows",
+            extension: ".exe",
+            Icon: Computer,
+            palette: "Ocean",
+          },
+          {
+            platform: "macOS",
+            extension: ".dmg",
+            Icon: Apple,
+            palette: "Aurora",
+          },
+        ].map(({ platform, extension, Icon, palette }) => {
+          const assets = release?.assets.filter((asset) =>
             asset.name.toLowerCase().endsWith(extension)
           )
           return (
-            <Card key={platform}>
-              <CardContent className="space-y-5 p-6">
-                <Icon
-                  aria-hidden
-                  className="size-14 rounded-2xl bg-secondary p-3 text-secondary-foreground"
-                />
-                <h2 className="text-2xl font-bold">{platform}</h2>
-                {asset ? (
-                  <Button asChild>
-                    <a href={asset.browser_download_url}>
-                      <Download aria-hidden /> Download for {platform}
-                    </a>
-                  </Button>
-                ) : (
-                  <a
-                    className="block underline"
-                    href="https://github.com/homeycommunity/desktop/releases"
-                  >
-                    Installer unavailable. Check releases
-                  </a>
-                )}
-              </CardContent>
-            </Card>
+            <section
+              className="board-canvas min-w-0 space-y-5"
+              data-palette={palette}
+              key={platform}
+            >
+              <span className="tile-symbol">
+                <Icon />
+              </span>
+              <h2 className="section-title">{platform}</h2>
+              {assets?.length ? (
+                assets.map((asset) => (
+                  <div key={asset.id} className="space-y-3">
+                    <p className="break-all text-sm text-muted-foreground">
+                      {asset.name} · {(asset.size / 1048576).toFixed(1)} MB
+                    </p>
+                    <Button asChild>
+                      <a href={asset.browser_download_url}>
+                        <Download />
+                        Download for {platform}
+                      </a>
+                    </Button>
+                  </div>
+                ))
+              ) : (
+                <a
+                  className="inline-flex items-center gap-2 font-semibold text-primary hover:underline"
+                  href={releases}
+                >
+                  Check GitHub releases <ArrowUpRight className="size-4" />
+                </a>
+              )}
+            </section>
           )
         })}
       </div>
-      <div className="my-10">
-        <h2 className="text-2xl font-bold text-center mb-8">Troubleshooting</h2>
-        <Card className="bg-card">
-          <CardContent className="p-6">
-            <Accordion type="single" collapsible>
-              <AccordionItem value="install-blocked">
-                <AccordionTrigger>
-                  Windows Smartscreen blocks the installation
-                </AccordionTrigger>
-                <AccordionContent>
-                  <p>
-                    This is a common security feature in Windows. To proceed
-                    with the installation:
-                  </p>
-                  <ol className="list-decimal ml-6 mt-2 space-y-2">
-                    <li>
-                      Click &quot;More info&quot; when the SmartScreen popup
-                      appears
-                    </li>
-                    <li>
-                      Click &quot;Run anyway&quot; to proceed with the
-                      installation
-                    </li>
-                    <li>
-                      The app is safe and signed, but Windows may show this
-                      warning for new applications
-                    </li>
-                  </ol>
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="macos-unidentified">
-                <AccordionTrigger>
-                  macOS says the app is from an unidentified developer
-                </AccordionTrigger>
-                <AccordionContent>
-                  <p>To open the app on macOS:</p>
-                  <ol className="list-decimal ml-6 mt-2 space-y-2">
-                    <li>Right-click (or Control-click) the app icon</li>
-                    <li>Select &quot;Open&quot; from the context menu</li>
-                    <li>Click &quot;Open&quot; in the dialog box</li>
-                    <li>The app will now open and remember your choice</li>
-                  </ol>
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="macos-damaged">
-                <AccordionTrigger>
-                  macOS says the app is damaged and can&apos;t be opened
-                </AccordionTrigger>
-                <AccordionContent>
-                  <p>To open the app on macOS:</p>
-                  <ol className="list-decimal ml-6 mt-2 space-y-2">
-                    <li>Open the Terminal app</li>
-                    <li>Run the following command:</li>
-                    <li>
-                      <code>xattr -c homeycommunity-desktop.app</code>
-                    </li>
-                    <li>Click on the app icon to open it</li>
-                    <li>The app will now open</li>
-                  </ol>
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="homey-not-found">
-                <AccordionTrigger>
-                  Installer can&apos;t find my Homey
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ol className="list-decimal ml-6 mt-2 space-y-2">
-                    <li>
-                      Ensure your computer and Homey are on the same network
-                    </li>
-                    <li>
-                      Check if your Homey is online and functioning properly
-                    </li>
-                    <li>Try disabling VPN or firewall temporarily</li>
-                    <li>Restart your Homey if the issue persists</li>
-                  </ol>
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="installation-fails">
-                <AccordionTrigger>
-                  Installation fails or times out
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ol className="list-decimal ml-6 mt-2 space-y-2">
-                    <li>Check your internet connection</li>
-                    <li>Ensure your Homey has enough free space</li>
-                    <li>Try restarting both your Homey and the installer</li>
-                    <li>
-                      If the issue persists, check the Homey app logs for more
-                      details
-                    </li>
-                  </ol>
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          </CardContent>
-        </Card>
+      <p className="my-8 leading-7 text-muted-foreground">
+        Open the installer and follow its prompts to select a Homey. Once
+        connected,{" "}
+        <Link className="font-bold text-primary hover:underline" href="/store">
+          browse community apps
+        </Link>
+        .
+      </p>
+      <div className="sheet">
+        <h2 className="section-title">Installation help</h2>
+        <Accordion type="single" collapsible>
+          {help.map(([question, answer]) => (
+            <AccordionItem value={question} key={question}>
+              <AccordionTrigger className="text-left">
+                {question}
+              </AccordionTrigger>
+              <AccordionContent className="leading-6 text-muted-foreground">
+                {answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+        <a
+          className="mt-6 inline-block font-bold text-primary hover:underline"
+          href={siteConfig.links.discord}
+        >
+          Ask for help on Discord →
+        </a>
       </div>
-
-      <div className="text-center">
-        <p className="text-lg text-muted-foreground">
-          Still need help? Join our{" "}
-          <a
-            target="_blank"
-            href={siteConfig.links.discord}
-            className="text-primary underline transition-colors"
-          >
-            Discord
-          </a>{" "}
-          community for support.
-        </p>
-      </div>
-    </section>
+    </main>
   )
 }

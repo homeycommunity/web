@@ -1,17 +1,19 @@
 import { useState } from "react"
-import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react"
+import { ArrowDown, ArrowUp, GripVertical, Star, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 
+import { BoardClock } from "./appearance"
 import { DeviceTools } from "./device-tools"
 import {
+  chartLimit,
   defaultLayout,
   type DeviceTile,
   type Draft,
   type TileSettings,
 } from "./schema"
+import { tileIcon, TileStyle } from "./tile-style"
 
 function Readings({
   tile,
@@ -25,7 +27,9 @@ function Readings({
   if (!tile) return <p>{loading ? "Loading…" : "Device unavailable"}</p>
   if (tile.available === false)
     return <p className="font-medium text-destructive">Offline</p>
-  const featured = tile.readings.find((reading) => reading.key === highlight)
+  const featured =
+    tile.readings.find((reading) => reading.key === highlight) ??
+    (!highlight && tile.readings.length === 1 ? tile.readings[0] : undefined)
   if (highlight && !featured) return <p>Featured reading unavailable</p>
   if (!tile.readings.length)
     return <p>{tile.available ? "Available" : "No readings"}</p>
@@ -35,7 +39,7 @@ function Readings({
         <div
           key={reading.key ?? reading.label}
           className={cn(
-            "border-t pt-2",
+            "pt-1",
             !featured && "flex flex-wrap justify-between gap-2"
           )}
         >
@@ -45,7 +49,7 @@ function Readings({
           <dd
             className={cn(
               "break-words font-medium tabular-nums",
-              featured && "mt-2 text-4xl font-bold tracking-tight text-primary"
+              featured && "mt-1 text-3xl font-extrabold tracking-tighter"
             )}
           >
             {reading.value}
@@ -59,6 +63,10 @@ type Props = {
   board: Draft
   tiles: Map<string, DeviceTile>
   loading: boolean
+  sampleChart?: (
+    id: string,
+    range: NonNullable<TileSettings["chart"]>
+  ) => React.ReactNode
   canWrite: boolean
   onChange?: (board: Draft) => void
 }
@@ -67,10 +75,33 @@ export function DeviceGrid({
   tiles,
   loading,
   canWrite,
+  sampleChart,
   onChange,
 }: Props) {
   const [dragged, setDragged] = useState<string | null>(null)
   const layout = board.layout ?? defaultLayout
+  const [filter, setFilter] = useState("all")
+  const configured = layout.tiles.filter((tile) =>
+    board.deviceIds.includes(tile.deviceId)
+  )
+  const groups = Array.from(
+    new Set(configured.map((tile) => tile.group?.trim() ?? "").filter(Boolean))
+  )
+  const favorites = configured.filter((tile) => tile.favorite)
+  const canPin = configured.filter((tile) => tile.chart).length < chartLimit
+  const filters = [
+    { key: "all", label: "All devices", count: board.deviceIds.length },
+    ...(favorites.length
+      ? [{ key: "favorites", label: "Favorites", count: favorites.length }]
+      : []),
+    ...groups.map((group) => ({
+      key: "group:" + group,
+      label: group,
+      count: configured.filter((t) => t.group?.trim() === group).length,
+    })),
+  ]
+  const active =
+    !onChange && filters.some((f) => f.key === filter) ? filter : "all"
   function customize(value: TileSettings) {
     onChange?.({
       ...board,
@@ -94,103 +125,137 @@ export function DeviceGrid({
     onChange?.({ ...board, deviceIds })
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {board.deviceIds.map((id, index) => {
-        const tile = tiles.get(id)
-        const settings = layout.tiles.find((item) => item.deviceId === id) ?? {
-          deviceId: id,
-          title: "",
-          wide: false,
-          highlight: "",
-        }
-        const original = tile?.name ?? id
-        const name = settings.title.trim() || original
-        return (
-          <article
-            key={id}
-            onDragOver={(event) => {
-              if (dragged) event.preventDefault()
-            }}
-            onDrop={(event) => {
-              if (!dragged) return
-              event.preventDefault()
-              move(board.deviceIds.indexOf(dragged), index)
-              setDragged(null)
-            }}
-            className={cn(
-              "min-w-0 space-y-4 rounded-2xl border bg-card p-5 shadow-sm",
-              settings.wide && "sm:col-span-2",
-              settings.highlight && "border-primary/30",
-              dragged === id && "opacity-50"
-            )}
-          >
-            <h3 className="break-words text-lg font-bold">{name}</h3>
-            <Readings
-              tile={tile}
-              highlight={settings.highlight}
-              loading={loading}
-            />
-            {!onChange && board.id && tile && (
-              <DeviceTools
-                boardId={board.id}
-                homeyId={board.homeyId}
+    <div
+      className="board-canvas"
+      data-palette={layout.palette ?? "Aurora"}
+      data-compact={!!layout.compact}
+      data-scene={layout.scene}
+    >
+      <div className="board-title mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-extrabold">
+          {board.name || "Dashboard preview"}
+        </h2>
+        {layout.clock && <BoardClock />}
+      </div>
+      {!onChange && filters.length > 1 && (
+        <div
+          role="group"
+          aria-label="Filter tiles"
+          className="mb-5 flex flex-wrap gap-2"
+        >
+          {filters.map((f) => (
+            <Button
+              key={f.key}
+              variant={active === f.key ? "default" : "outline"}
+              size="sm"
+              className="max-w-full"
+              aria-pressed={active === f.key}
+              onClick={() => setFilter(f.key)}
+            >
+              {f.key === "favorites" && <Star />}
+              <span className="truncate">{f.label}</span>
+              <span className="opacity-80">{f.count}</span>
+            </Button>
+          ))}
+        </div>
+      )}
+      <div className="board-grid" data-columns={layout.columns ?? 3}>
+        {board.deviceIds.map((id, index) => {
+          const tile = tiles.get(id)
+          const settings: TileSettings = layout.tiles.find(
+            (item) => item.deviceId === id
+          ) ?? {
+            deviceId: id,
+            title: "",
+            wide: false,
+            highlight: "",
+          }
+          if (
+            active !== "all" &&
+            !(active === "favorites"
+              ? settings.favorite
+              : active === "group:" + settings.group?.trim())
+          )
+            return null
+          const original = tile?.name ?? id
+          const name = settings.title.trim() || original
+          const Icon = tileIcon(tile, settings.icon)
+          return (
+            <article
+              data-accent={settings.color ?? "Auto"}
+              key={id}
+              onDragOver={(event) => {
+                if (dragged) event.preventDefault()
+              }}
+              onDrop={(event) => {
+                if (!dragged) return
+                event.preventDefault()
+                move(board.deviceIds.indexOf(dragged), index)
+                setDragged(null)
+              }}
+              className={cn(
+                "device-tile",
+                settings.wide && "wide-tile",
+                dragged === id && "opacity-50"
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <span className="tile-symbol">
+                  <Icon aria-hidden className="size-5" />
+                </span>
+                <h3 className="min-w-0 flex-1 text-base font-extrabold">
+                  {settings.group?.trim() && (
+                    <span className="mb-0.5 block text-xs font-medium tracking-normal text-muted-foreground">
+                      {settings.group}
+                    </span>
+                  )}
+                  {name}
+                </h3>
+                {settings.favorite && !onChange && (
+                  <Star
+                    aria-label="Favorite"
+                    className="size-4 shrink-0 fill-current text-amber-500"
+                  />
+                )}
+                {onChange && (
+                  <TileStyle
+                    groups={groups}
+                    canPin={canPin}
+                    settings={settings}
+                    tile={tile}
+                    change={customize}
+                  />
+                )}
+              </div>
+              {settings.note && (
+                <p className="break-words text-sm text-muted-foreground">
+                  {settings.note}
+                </p>
+              )}
+              <Readings
                 tile={tile}
-                canWrite={canWrite}
+                highlight={settings.highlight}
+                loading={loading}
               />
-            )}
-            {onChange && (
-              <div className="space-y-3 border-t pt-4 text-sm">
-                <label className="block">
-                  Tile name
-                  <Input
-                    className="mt-1"
-                    value={settings.title}
-                    placeholder={original}
-                    maxLength={60}
-                    onChange={(event) =>
-                      customize({ ...settings, title: event.target.value })
-                    }
-                  />
-                </label>
-                <label className="block">
-                  Featured reading
-                  <select
-                    className="mt-1 w-full rounded-md border bg-background p-2"
-                    value={settings.highlight}
-                    onChange={(event) =>
-                      customize({ ...settings, highlight: event.target.value })
-                    }
-                  >
-                    <option value="">Show all readings</option>
-                    {settings.highlight &&
-                      !tile?.readings.some(
-                        (item) => item.key === settings.highlight
-                      ) && (
-                        <option value={settings.highlight}>
-                          Unavailable: {settings.highlight}
-                        </option>
-                      )}
-                    {tile?.readings.map(
-                      (item) =>
-                        item.key && (
-                          <option key={item.key} value={item.key}>
-                            {item.label}
-                          </option>
-                        )
-                    )}
-                  </select>
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={settings.wide}
-                    onChange={(event) =>
-                      customize({ ...settings, wide: event.target.checked })
-                    }
-                  />
-                  Wide tile
-                </label>
-                <div className="flex items-center gap-2">
+              {settings.chart && sampleChart?.(id, settings.chart)}
+              {onChange && settings.chart && !sampleChart && (
+                <p className="tile-ink text-xs">
+                  Pinned Insights ·{" "}
+                  {settings.chart === "last24Hours" ? "24h" : "7 days"}
+                </p>
+              )}
+              {!onChange && board.id && tile && (
+                <DeviceTools
+                  chart={settings.chart}
+                  highlight={settings.highlight}
+                  boardId={board.id}
+                  homeyId={board.homeyId}
+                  tile={tile}
+                  canWrite={canWrite && !settings.hideControls}
+                />
+              )}
+              {onChange && (
+                <div className="mt-auto flex flex-wrap items-center gap-1 border-t pt-2 [&_button]:size-8">
                   <span
                     draggable
                     title="Drag to reorder"
@@ -224,6 +289,21 @@ export function DeviceGrid({
                   <Button
                     variant="ghost"
                     size="icon"
+                    aria-label={"Favorite " + name}
+                    aria-pressed={!!settings.favorite}
+                    onClick={() =>
+                      customize({ ...settings, favorite: !settings.favorite })
+                    }
+                  >
+                    <Star
+                      className={
+                        settings.favorite ? "fill-current text-amber-500" : ""
+                      }
+                    />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     aria-label={"Remove " + name}
                     onClick={() =>
                       onChange({
@@ -237,11 +317,11 @@ export function DeviceGrid({
                     <X />
                   </Button>
                 </div>
-              </div>
-            )}
-          </article>
-        )
-      })}
+              )}
+            </article>
+          )
+        })}
+      </div>
     </div>
   )
 }

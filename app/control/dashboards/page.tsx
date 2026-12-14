@@ -32,7 +32,7 @@ export default async function DeviceDashboards() {
     <main className="container max-w-6xl px-5 py-10">
       <PageHeading
         title="Device dashboards"
-        description="Start with a room, adjust devices, explore Homey Insights and run your favorite Flows."
+        description="Group devices, pin Insights charts and run your favorite Flows."
       />
       <Dashboards
         key={userId}

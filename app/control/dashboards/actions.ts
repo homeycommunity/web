@@ -16,7 +16,9 @@ export async function saveDashboard(
   if (!userId) return { error: "Sign in again to save." }
   const parsed = dashboardSchema.safeParse(input)
   if (!parsed.success)
-    return { error: "Enter a name and choose 1 to 64 different devices." }
+    return {
+      error: "Check the dashboard name, device selection and tile settings.",
+    }
   const { id, layout, ...fields } = parsed.data
   const data = {
     ...fields,

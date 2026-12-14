@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { App, AppVersion } from "@prisma/client"
 import axios from "axios"
@@ -20,49 +21,42 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { TableCell, TableRow } from "@/components/ui/table"
 
-export function AppRow({ app }: { app: App & { versions: AppVersion[] } }) {
+export function AppRow({
+  app,
+}: {
+  app: App & { versions: Pick<AppVersion, "version">[] }
+}) {
   const router = useRouter()
   const [identifier, setIdentifier] = useState("")
+  const href = "/control/apps/manage/" + encodeURIComponent(app.identifier)
   return (
     <TableRow key={app.id}>
-      <TableCell
-        onClick={() => {
-          router.push(`/control/apps/manage/${app.identifier}`)
-        }}
-      >
-        {app.name}
-      </TableCell>
-      <TableCell
-        onClick={() => {
-          router.push(`/control/apps/manage/${app.identifier}`)
-        }}
-      >
-        {app.identifier}
+      <TableCell>
+        <Link href={href} className="font-bold hover:text-primary">
+          {app.name}
+        </Link>
       </TableCell>
       <TableCell>
-        {app.versions.length
-          ? app.versions[app.versions.length - 1].version
-          : "N/A"}{" "}
+        <Link href={href} className="text-muted-foreground hover:underline">
+          {app.identifier}
+        </Link>
       </TableCell>
+      <TableCell>{app.versions[0]?.version ?? "Unpublished"}</TableCell>
       <TableCell width="100">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={(e) => {
-            e.stopPropagation()
-            router.push(
-              `/control/apps/manage/${app.identifier}/versions/create`
-            )
-          }}
-        >
-          <UploadCloud />
+        <Button size="sm" variant="outline" asChild>
+          <Link
+            aria-label={"Upload a version of " + app.name}
+            href={href + "/versions/create"}
+          >
+            <UploadCloud />
+          </Link>
         </Button>
       </TableCell>
       <TableCell width="100">
         <Dialog>
           <DialogTrigger asChild>
             <Button
-              onClick={(e) => e.stopPropagation()}
+              aria-label={"Delete " + app.name}
               size="sm"
               variant="destructive"
             >
@@ -75,10 +69,11 @@ export function AppRow({ app }: { app: App & { versions: AppVersion[] } }) {
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
+                <Label htmlFor={app.id} className="text-right">
                   Identifier
                 </Label>
                 <Input
+                  id={app.id}
                   value={identifier}
                   onInput={(e) => setIdentifier(e.currentTarget.value)}
                   className="col-span-3"

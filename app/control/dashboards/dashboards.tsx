@@ -2,7 +2,17 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
+import {
+  Copy,
+  LayoutDashboard,
+  Monitor,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input"
 
 import { deleteDashboard, saveDashboard } from "./actions"
+import { Appearance } from "./appearance"
 import { DeviceGrid } from "./device-grid"
 import {
   defaultLayout,
@@ -31,7 +42,17 @@ type Props = {
 }
 export function Dashboards({ initial, homeys }: Props) {
   const [boards, setBoards] = useState(initial)
-  const [selected, setSelected] = useState(initial[0]?.id)
+  const params = useSearchParams()
+  const [selected, setSelected] = useState<string | undefined>(
+    initial.find((b) => b.id === params.get("board"))?.id ?? initial[0]?.id
+  )
+  function choose(id: string | undefined) {
+    setSelected(id)
+    const url = new URL(location.href)
+    if (id) url.searchParams.set("board", id)
+    else url.searchParams.delete("board")
+    window.history.replaceState(null, "", url)
+  }
   const [draft, setDraft] = useState<Draft | null>(null)
   const [search, setSearch] = useState("")
   const [error, setError] = useState("")
@@ -82,7 +103,7 @@ export function Dashboards({ initial, homeys }: Props) {
         result.board,
         ...current.filter((item) => item.id !== result.board.id),
       ])
-      setSelected(result.board.id)
+      choose(result.board.id)
       edit(null)
     } catch {
       setError("Save not confirmed. Check your connection before retrying.")
@@ -107,7 +128,7 @@ export function Dashboards({ initial, homeys }: Props) {
       }
       const remaining = boards.filter((item) => item.id !== board.id)
       setBoards(remaining)
-      setSelected(remaining[0]?.id)
+      choose(remaining[0]?.id)
       edit(null)
     } catch {
       setError("Delete not confirmed. Reload to check.")
@@ -121,7 +142,7 @@ export function Dashboards({ initial, homeys }: Props) {
       {!draft && <Shortcuts key={board.id} board={board} homey={homey?.id} />}
       <DeviceGrid
         canWrite={!!homey && !devices.isError}
-        key={board.id ?? "new"}
+        key={draft ? "editor" : board.id}
         board={board}
         tiles={tiles}
         loading={loading}
@@ -154,6 +175,7 @@ export function Dashboards({ initial, homeys }: Props) {
           disabled={devices.isFetching}
           onClick={() => devices.refetch()}
         >
+          <RefreshCw />
           {devices.isFetching ? "Refreshing…" : "Refresh"}
         </Button>
       ) : (
@@ -166,15 +188,15 @@ export function Dashboards({ initial, homeys }: Props) {
   return (
     <>
       {!draft && (
-        <div className="mb-6 flex flex-wrap items-center gap-3">
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 [&_button]:px-3">
           {boards.length > 0 && (
             <select
               aria-label="Dashboard"
-              className="max-w-full rounded-lg border bg-background p-2"
+              className="mr-auto max-w-full rounded-lg border bg-background p-2 font-bold"
               value={selected}
               disabled={busy}
               onChange={(event) => {
-                setSelected(event.target.value)
+                choose(event.target.value)
                 setError("")
               }}
             >
@@ -192,6 +214,7 @@ export function Dashboards({ initial, homeys }: Props) {
                 edit({ name: "", homeyId: homeys[0].homeyId, deviceIds: [] })
               }
             >
+              <Plus />
               New dashboard
             </Button>
           ) : (
@@ -206,6 +229,7 @@ export function Dashboards({ initial, homeys }: Props) {
                 disabled={busy}
                 onClick={() => edit(board)}
               >
+                <Pencil />
                 Edit dashboard
               </Button>
               <Button
@@ -219,18 +243,18 @@ export function Dashboards({ initial, homeys }: Props) {
                   })
                 }
               >
+                <Copy />
                 Duplicate
               </Button>
               <Dialog>
                 <DialogTrigger asChild>
                   <Button variant="outline" disabled={busy}>
+                    <Monitor />
                     Wall mode
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="block h-dvh max-w-none overflow-y-auto p-5 sm:rounded-none md:p-10">
-                  <DialogTitle className="break-words pr-8 text-3xl">
-                    {board.name}
-                  </DialogTitle>
+                  <DialogTitle className="sr-only">{board.name}</DialogTitle>
                   <DialogDescription className="my-2">
                     {homey?.name || homeyId} · {board.deviceIds.length} devices
                   </DialogDescription>
@@ -239,6 +263,7 @@ export function Dashboards({ initial, homeys }: Props) {
                 </DialogContent>
               </Dialog>
               <Button variant="ghost" disabled={busy} onClick={remove}>
+                <Trash2 />
                 Delete
               </Button>
             </>
@@ -246,48 +271,60 @@ export function Dashboards({ initial, homeys }: Props) {
         </div>
       )}
       {!board && (
-        <p className="rounded-2xl border border-dashed p-8 text-center text-muted-foreground">
-          No dashboards yet. Start with a room or a group of favorite devices.
-        </p>
+        <div className="sheet space-y-4 text-center">
+          <LayoutDashboard className="mx-auto size-12 rounded-2xl bg-secondary p-3 text-primary" />
+          <h2 className="text-xl font-bold">Your first dashboard</h2>
+          <p className="text-muted-foreground">
+            {homeys.length
+              ? "Create a dashboard from a room or pick individual devices."
+              : "Connect your Homey to build a live dashboard."}
+          </p>
+          <Button variant="outline" asChild>
+            <Link href="/dashboards">Try sample devices</Link>
+          </Button>
+        </div>
       )}
       <fieldset disabled={busy} className="min-w-0 space-y-5">
         {draft && (
           <div className="space-y-4 rounded-2xl border bg-card p-5">
-            <label className="block font-medium">
-              Dashboard name
-              <Input
-                className="mt-2"
-                maxLength={80}
-                placeholder="Living room"
-                value={draft.name}
-                onChange={(event) =>
-                  setDraft({ ...draft, name: event.target.value })
-                }
-              />
-            </label>
-            <label className="block font-medium">
-              Refresh interval
-              <select
-                value={layout.refresh}
-                className="mt-2 block w-full rounded-md border bg-background p-2"
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    layout: {
-                      ...layout,
-                      refresh: layoutSchema.shape.refresh.parse(
-                        event.target.value
-                      ),
-                    },
-                  })
-                }
-              >
-                <option value="30">30 seconds</option>
-                <option value="60">1 minute</option>
-                <option value="300">5 minutes</option>
-                <option value="manual">Manual only</option>
-              </select>
-            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block font-medium">
+                Dashboard name
+                <Input
+                  className="mt-2"
+                  maxLength={80}
+                  placeholder="Living room"
+                  value={draft.name}
+                  onChange={(event) =>
+                    setDraft({ ...draft, name: event.target.value })
+                  }
+                />
+              </label>
+              <label className="block font-medium">
+                Refresh interval
+                <select
+                  value={layout.refresh}
+                  className="mt-2 block w-full rounded-md border bg-background p-2"
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      layout: {
+                        ...layout,
+                        refresh: layoutSchema.shape.refresh.parse(
+                          event.target.value
+                        ),
+                      },
+                    })
+                  }
+                >
+                  <option value="30">30 seconds</option>
+                  <option value="60">1 minute</option>
+                  <option value="300">5 minutes</option>
+                  <option value="manual">Manual only</option>
+                </select>
+              </label>
+            </div>
+            <Appearance board={draft} change={setDraft} />
             {!draft.id && (
               <label className="block font-medium">
                 Homey
@@ -315,52 +352,63 @@ export function Dashboards({ initial, homeys }: Props) {
                 </select>
               </label>
             )}
-            <Shortcuts board={draft} homey={homey?.id} change={setDraft} />
-            {homey && (
-              <>
-                {!draft.id && devices.data && (
-                  <RoomPicker
-                    draft={draft}
-                    devices={devices.data}
-                    change={(value) => edit(value)}
-                  />
+            <details open={!draft.id} className="rounded-xl border p-4">
+              <summary className="cursor-pointer font-bold">
+                Devices and Flow shortcuts · {draft.deviceIds.length} selected
+              </summary>
+              <div className="mt-4 space-y-4">
+                <Shortcuts board={draft} homey={homey?.id} change={setDraft} />
+                {homey && (
+                  <>
+                    {!draft.id && devices.data && (
+                      <RoomPicker
+                        draft={draft}
+                        devices={devices.data}
+                        change={(value) => edit(value)}
+                      />
+                    )}
+                    <Input
+                      type="search"
+                      aria-label="Search devices"
+                      placeholder="Search devices"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                    <div className="grid max-h-60 gap-2 overflow-auto sm:grid-cols-2">
+                      {matches?.map((item) => {
+                        const checked = draft.deviceIds.includes(item.id)
+                        return (
+                          <label
+                            key={item.id}
+                            className="flex items-center gap-3 rounded-lg border bg-muted/50 p-3 has-[:checked]:border-primary has-[:checked]:bg-secondary"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={
+                                !checked && draft.deviceIds.length >= 64
+                              }
+                              onChange={() =>
+                                setDraft({
+                                  ...draft,
+                                  deviceIds: checked
+                                    ? draft.deviceIds.filter(
+                                        (id) => id !== item.id
+                                      )
+                                    : [...draft.deviceIds, item.id],
+                                })
+                              }
+                            />
+                            <span className="break-all">{item.name}</span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                    {matches?.length === 0 && <p>No matching devices.</p>}
+                  </>
                 )}
-                <Input
-                  type="search"
-                  aria-label="Search devices"
-                  placeholder="Search devices"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-                <div className="grid max-h-60 gap-2 overflow-auto sm:grid-cols-2">
-                  {matches?.map((item) => {
-                    const checked = draft.deviceIds.includes(item.id)
-                    return (
-                      <label
-                        key={item.id}
-                        className="flex items-center gap-3 rounded-lg bg-muted/50 p-3"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={!checked && draft.deviceIds.length >= 64}
-                          onChange={() =>
-                            setDraft({
-                              ...draft,
-                              deviceIds: checked
-                                ? draft.deviceIds.filter((id) => id !== item.id)
-                                : [...draft.deviceIds, item.id],
-                            })
-                          }
-                        />
-                        <span className="break-all">{item.name}</span>
-                      </label>
-                    )
-                  })}
-                </div>
-                {matches?.length === 0 && <p>No matching devices.</p>}
-              </>
-            )}
+              </div>
+            </details>
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 disabled={!draft.name.trim() || !draft.deviceIds.length}
@@ -388,8 +436,8 @@ export function Dashboards({ initial, homeys }: Props) {
             </div>
             {draft && draft.deviceIds.length > 0 && (
               <p className="text-sm text-muted-foreground">
-                Drag a tile by its handle or use the arrows. A featured reading
-                replaces the full list.
+                Drag a handle or use the arrows to reorder. Open a tile’s
+                sliders to customize its size, icon and readings.
               </p>
             )}
             {grid}

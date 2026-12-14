@@ -54,17 +54,22 @@ export default async function ProfilePage({
   })
 
   return (
-    <div className="container max-w-3xl space-y-6 py-6">
+    <div className="container max-w-4xl space-y-6 py-6">
       <PageHeading
         title="Profile"
         description="Manage your personal information and Homey connection."
       />
-      <Card className="p-6">
-        <h2 className="mb-4 text-xl font-semibold">Profile Information</h2>
+      <Card className="sheet">
+        <h2 className="mb-4 text-xl font-semibold">Personal details</h2>
         <ProfileForm user={session.user} />
       </Card>
-      <Card className="p-6">
-        <h2 className="mb-4 text-xl font-semibold">Homey Connection</h2>
+      <Card className="sheet">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">Homey connection</h2>
+          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+            {homeyToken ? "Account linked" : "Not linked"}
+          </span>
+        </div>
         {status && messages.has(status) && (
           <p className="mb-4" role="status">
             {messages.get(status)}

@@ -2,53 +2,37 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { House, Menu } from "lucide-react"
+import { ChevronDown, Menu } from "lucide-react"
 
-import { siteConfig } from "../config/site"
-import { cn } from "../lib/utils"
-import { NavItem } from "../types/nav"
+import { siteConfig } from "@/config/site"
+import { cn } from "@/lib/utils"
+
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu"
 
-export function MainNav({ items }: { items: NavItem[] }) {
-  const pathname = usePathname()
-  const links = items.map(({ href, title, target }) => {
-    if (!href) return null
-    const active = pathname === href || pathname.startsWith(href + "/")
-    return (
-      <Link
-        key={href}
-        href={href}
-        target={target}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "flex items-center rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-          active ? "bg-secondary text-foreground" : "text-muted-foreground"
-        )}
-      >
+export function MainNav({ signedIn }: { signedIn: boolean }) {
+  const path = usePathname()
+  const links = siteConfig.mainNav.map((item) =>
+    item.href === "/dashboards" && signedIn
+      ? { ...item, href: "/control/dashboards" }
+      : item
+  )
+  const active = (href: string) => path === href || path.startsWith(href + "/")
+  const resources = siteConfig.resources.map(({ href, title }) => (
+    <DropdownMenuItem key={href} asChild>
+      <Link className="cursor-pointer py-2.5" href={href}>
         {title}
       </Link>
-    )
-  })
+    </DropdownMenuItem>
+  ))
   return (
-    <nav aria-label="Main" className="flex items-center gap-2 lg:gap-5">
-      <Link
-        href="/"
-        aria-label={siteConfig.name}
-        className="flex items-center gap-2 font-bold"
-      >
-        <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-          <House className="size-5" aria-hidden />
-        </span>
-        <span className="hidden whitespace-nowrap tracking-tight md:inline">
-          {siteConfig.name}
-        </span>
-      </Link>
-      <div className="lg:hidden">
+    <nav aria-label="Main" className="flex items-center">
+      <div className="xl:hidden">
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label="Main menu"
@@ -56,19 +40,58 @@ export function MainNav({ items }: { items: NavItem[] }) {
           >
             <Menu />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52">
-            {links.map(
-              (link) =>
-                link && (
-                  <DropdownMenuItem key={link.key} asChild>
-                    {link}
-                  </DropdownMenuItem>
-                )
+          <DropdownMenuContent align="end" className="w-56">
+            {signedIn && (
+              <DropdownMenuItem asChild>
+                <Link href="/control">My workspace</Link>
+              </DropdownMenuItem>
             )}
+            {links.map(({ href, title }) => (
+              <DropdownMenuItem key={href} asChild>
+                <Link
+                  aria-current={active(href) ? "page" : undefined}
+                  className="py-2.5"
+                  href={href}
+                >
+                  {title}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            {resources}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="hidden gap-1 lg:flex">{links}</div>
+      <div className="hidden items-stretch gap-5 text-[15px] font-medium text-muted-foreground xl:flex">
+        {links.map(({ href, title }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active(href) ? "page" : undefined}
+            className={cn(
+              "relative flex h-20 items-center hover:text-foreground",
+              active(href) &&
+                "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary"
+            )}
+          >
+            {title}
+          </Link>
+        ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={cn(
+              "flex items-center gap-1 hover:text-foreground",
+              siteConfig.resources.some(({ href }) => active(href)) &&
+                "text-foreground"
+            )}
+          >
+            Resources <ChevronDown className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            {resources}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </nav>
   )
 }

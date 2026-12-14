@@ -1,15 +1,47 @@
 import { z } from "zod"
 
+export const palettes = z.enum(["Aurora", "Ocean", "Ember", "Forest", "Slate"])
+export const scenes = z.enum(["Gradient", "Sunset", "Night"])
+export const icons = z.enum([
+  "Auto",
+  "Light",
+  "Climate",
+  "Power",
+  "Door",
+  "Music",
+  "Water",
+  "Camera",
+  "Blinds",
+  "Motion",
+  "Plug",
+  "Home",
+])
+export const accents = z.enum(["Auto", "Lilac", "Blue", "Mint", "Gold", "Rose"])
+export const chartRanges = z.enum(["last24Hours", "last7Days"])
+export type ChartRange = z.infer<typeof chartRanges>
+export const chartLimit = 4
 const tileSettings = z.object({
   deviceId: z.string().min(1).max(191),
   title: z.string().max(60),
   wide: z.boolean(),
   highlight: z.string().max(191),
+  icon: icons.optional(),
+  color: accents.optional(),
+  group: z.string().max(32).optional(),
+  favorite: z.boolean().optional(),
+  chart: chartRanges.optional(),
+  note: z.string().max(90).optional(),
+  hideControls: z.boolean().optional(),
 })
 export type TileSettings = z.infer<typeof tileSettings>
 
 export const flowIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,191}$/)
 export const layoutSchema = z.object({
+  palette: palettes.optional(),
+  scene: scenes.optional(),
+  columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  compact: z.boolean().optional(),
+  clock: z.boolean().optional(),
   flowIds: z
     .array(flowIdSchema)
     .max(12)
@@ -21,7 +53,8 @@ export const layoutSchema = z.object({
     .max(64)
     .refine(
       (tiles) =>
-        new Set(tiles.map((tile) => tile.deviceId)).size === tiles.length
+        new Set(tiles.map((tile) => tile.deviceId)).size === tiles.length &&
+        tiles.filter((t) => t.chart).length <= chartLimit
     ),
 })
 export const defaultLayout: z.infer<typeof layoutSchema> = {

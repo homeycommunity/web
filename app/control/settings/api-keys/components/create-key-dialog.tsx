@@ -51,6 +51,7 @@ import {
 import { formSchema, FormValues, HomeyOption } from "../types"
 
 interface CreateKeyDialogProps {
+  flowOnly: boolean
   homeys: HomeyOption[]
   error: string | null
   open: boolean
@@ -69,6 +70,7 @@ const EXPIRY_PRESETS = [
 ] as const
 
 export function CreateKeyDialog({
+  flowOnly,
   homeys,
   error,
   open,
@@ -79,8 +81,8 @@ export function CreateKeyDialog({
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: "",
-      scopes: [],
+      name: flowOnly ? "Homey MCP" : "",
+      scopes: flowOnly ? ["homey:flows"] : [],
       noExpiry: false,
       expiresAt: EXPIRY_PRESETS[0].getDate(),
       expiryPreset: "24h",
@@ -153,9 +155,13 @@ export function CreateKeyDialog({
     <Dialog open={open} onOpenChange={isSubmitting ? undefined : onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create API Key</DialogTitle>
+          <DialogTitle>
+            {flowOnly ? "Create Flow key" : "Create API Key"}
+          </DialogTitle>
           <DialogDescription>
-            Give your API key a name and select the scopes it needs.
+            {flowOnly
+              ? "Allow an MCP client to run one Flow. Choose its Homey, Flow and expiry."
+              : "Give your API key a name and select the scopes it needs."}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -195,8 +201,10 @@ export function CreateKeyDialog({
                 name="scopes"
                 render={({ field }) => (
                   <FormItem>
-                    <div className="grid gap-4 p-4 border rounded-lg bg-muted/50">
-                      {API_SCOPES.map((scope) => {
+                    <div className="grid gap-4 rounded-lg border bg-muted/50 p-4">
+                      {API_SCOPES.filter(
+                        (scope) => !flowOnly || scope.value === "homey:flows"
+                      ).map((scope) => {
                         const indent = getIndentLevel(scope.value) * 24
                         return (
                           <div
@@ -208,7 +216,8 @@ export function CreateKeyDialog({
                               id={scope.value}
                               aria-label={scope.label}
                               disabled={
-                                flowKey && scope.value !== "homey:flows"
+                                flowOnly ||
+                                (flowKey && scope.value !== "homey:flows")
                               }
                               checked={field.value?.includes(scope.value)}
                               onCheckedChange={(checked) => {
@@ -293,7 +302,7 @@ export function CreateKeyDialog({
             )}
             <div>
               <FormLabel className="text-base">Expiration</FormLabel>
-              <div className="mt-4 grid gap-4 p-4 border rounded-lg bg-muted/50">
+              <div className="mt-4 grid gap-4 rounded-lg border bg-muted/50 p-4">
                 <FormField
                   control={form.control}
                   name="expiryPreset"
@@ -336,7 +345,7 @@ export function CreateKeyDialog({
                                         !field.value && "text-muted-foreground"
                                       )}
                                     >
-                                      <CalendarIcon className="mr-2 h-4 w-4" />
+                                      <CalendarIcon className="mr-2 size-4" />
                                       {field.value ? (
                                         format(field.value, "PPP")
                                       ) : (
@@ -388,7 +397,7 @@ export function CreateKeyDialog({
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 size-4 animate-spin" />
                     Creating...
                   </>
                 ) : (

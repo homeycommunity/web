@@ -1,8 +1,11 @@
 import { useState } from "react"
+import Link from "next/link"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { ArrowDown, ArrowUp, Play } from "lucide-react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 import { getZones, runShortcut } from "./homey-actions"
 import { defaultLayout, type DeviceTile, type Draft } from "./schema"
@@ -88,6 +91,7 @@ export function Shortcuts({
 }) {
   const layout = board.layout ?? defaultLayout
   const ids = layout.flowIds ?? []
+  const [query, search] = useState("")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
   const client = useQueryClient()
@@ -126,9 +130,38 @@ export function Shortcuts({
   const options = change
     ? [...new Set([...ids, ...(flows.data ?? []).map((flow) => flow.id)])]
     : ids
+  const shown = options.filter(
+    (id) =>
+      !change ||
+      (flows.data?.find((f) => f.id === id)?.name ?? id)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
+  )
+  function arrange(flowIds: string[]) {
+    change?.({ ...board, layout: { ...layout, flowIds } })
+  }
+  function move(index: number, to: number) {
+    arrange(
+      ids.map((id, i) => (i === index ? ids[to] : i === to ? ids[index] : id))
+    )
+  }
   return (
     <section className="mb-4 space-y-2 rounded-xl border bg-muted/30 p-4">
-      <h3 className="font-medium">Flow shortcuts</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">
+          Flow shortcuts {change && "· " + ids.length + " / 12"}
+        </h3>
+        {change && (
+          <Link
+            target="_blank"
+            rel="noopener"
+            className="text-sm font-bold text-primary"
+            href="/flows"
+          >
+            Open Flow Studio ↗
+          </Link>
+        )}
+      </div>
       {homey && flows.isPending && <p>Loading Flows…</p>}
       {flows.isError && (
         <Button variant="outline" onClick={() => flows.refetch()}>
@@ -138,39 +171,81 @@ export function Shortcuts({
       {!options.length && flows.data && (
         <p className="text-sm">No manually triggerable Flows.</p>
       )}
-      <div className="flex max-h-52 flex-wrap gap-3 overflow-auto">
-        {options.map((id) => {
+      {change && options.length > 0 && (
+        <Input
+          type="search"
+          aria-label="Search Flows"
+          placeholder="Search Flows"
+          value={query}
+          onChange={(event) => search(event.target.value)}
+        />
+      )}
+      {query && !shown.length && <p>No matching Flows.</p>}
+      <div
+        className={
+          change
+            ? "grid max-h-60 gap-2 overflow-auto sm:grid-cols-2"
+            : "flex flex-wrap gap-3"
+        }
+      >
+        {shown.map((id) => {
           const flow = flows.data?.find((item) => item.id === id)
-          const selected = ids.includes(id)
+          const index = ids.indexOf(id)
+          const selected = index !== -1
           return change ? (
-            <label
+            <div
               key={id}
-              className="flex items-center gap-2 break-all text-sm"
+              className="flex items-center gap-1 rounded-xl border bg-card p-2 has-[:checked]:border-primary"
             >
-              <input
-                type="checkbox"
-                checked={selected}
-                disabled={!selected && ids.length >= 12}
-                onChange={() =>
-                  change({
-                    ...board,
-                    layout: {
-                      ...layout,
-                      flowIds: selected
+              <label className="flex min-w-0 flex-1 items-center gap-2 break-all text-sm">
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  disabled={!selected && ids.length >= 12}
+                  onChange={() =>
+                    arrange(
+                      selected
                         ? ids.filter((item) => item !== id)
-                        : [...ids, id],
-                    },
-                  })
-                }
-              />
-              {flow?.name ?? "Unavailable: " + id}
-            </label>
+                        : [...ids, id]
+                    )
+                  }
+                />
+                {flow?.name ?? "Unavailable · " + id}
+              </label>
+              {selected && ids.length > 1 && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 shrink-0"
+                    aria-label={"Move " + (flow?.name ?? id) + " earlier"}
+                    disabled={!index}
+                    onClick={() => move(index, index - 1)}
+                  >
+                    <ArrowUp />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 shrink-0"
+                    aria-label={"Move " + (flow?.name ?? id) + " later"}
+                    disabled={index === ids.length - 1}
+                    onClick={() => move(index, index + 1)}
+                  >
+                    <ArrowDown />
+                  </Button>
+                </>
+              )}
+            </div>
           ) : (
             <Button
               key={id}
+              variant="outline"
+              className="h-auto min-h-12 max-w-full whitespace-normal break-all text-left text-primary"
               disabled={busy || !flow || flows.isError}
               onClick={() => flow && run(id, flow.name)}
             >
+              <Play />
               {flow ? "Run " + flow.name : "Unavailable"}
             </Button>
           )

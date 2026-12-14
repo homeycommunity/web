@@ -1,123 +1,149 @@
 import Link from "next/link"
+import { auth } from "@/auth"
 import {
   ArrowRight,
   ArrowUpRight,
-  Blocks,
-  CodeXml,
-  Download,
   Heart,
-  Map,
+  LayoutDashboard,
+  ShoppingBag,
+  UsersRound,
 } from "lucide-react"
 
 import { siteConfig } from "@/config/site"
-import { cn } from "@/lib/utils"
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { HomeIllustration } from "@/components/home-illustration"
+import { Icons } from "@/components/icons"
+import { McpMark, PortalArt } from "@/components/portal-art"
+
+import { LatestApps } from "./store/latest-apps"
 
 export const dynamic = "force-dynamic"
-const resources = [
-  {
-    title: "Community apps",
-    href: "/store",
-    Icon: Blocks,
-    description:
-      "Find device integrations and see which Flow cards each app adds.",
-  },
-  {
-    title: "Developer tools",
-    href: "/docs/api",
-    Icon: CodeXml,
-    description: "Read the API reference and try requests in your browser.",
-  },
-  {
-    title: "Project roadmap",
-    href: "/roadmap",
-    Icon: Map,
-    description: "Check the status of community features and upcoming work.",
-  },
-]
-export default function IndexPage() {
+
+export default async function IndexPage() {
+  const signedIn = !!(await auth())?.user
+  const destinations = [
+    {
+      type: "store",
+      title: "App Store",
+      description: "Discover apps built by the community.",
+      href: "/store",
+      Icon: ShoppingBag,
+    },
+    {
+      type: "dashboard",
+      title: "Dashboards",
+      description: "Design a control panel for every room.",
+      href: signedIn ? "/control/dashboards" : "/dashboards",
+      Icon: LayoutDashboard,
+    },
+    {
+      type: "mcp",
+      title: "MCP server",
+      description: "Connect AI assistants to your Homey Flows.",
+      href: "/mcp",
+      Icon: McpMark,
+    },
+  ] as const
   return (
-    <main className="container py-5 md:py-9">
-      <section className="grid items-center overflow-hidden rounded-[2rem] bg-[#0b2936] px-6 pt-9 text-white sm:px-10 lg:grid-cols-[1.1fr_1fr] lg:gap-6 lg:py-12 lg:pl-16">
-        <div>
-          <p className="eyebrow flex items-center gap-2 text-[#7de5c5]">
-            <span className="h-px w-6 bg-current" />
-            Homey Community Space
-          </p>
-          <h1 className="mt-6 text-balance text-4xl font-bold leading-[1.06] tracking-[-0.05em] sm:text-5xl lg:text-6xl">
-            More ways to use <span className="text-[#7de5c5]">your Homey.</span>
-          </h1>
-          <p className="mt-5 max-w-md text-pretty leading-7 text-slate-200 md:text-lg">
-            Discover community apps, build a dashboard for each room and run
-            your favorite Homey Flows.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link
-              href="/store"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "w-full bg-[#7de5c5] text-[#082c32] hover:bg-[#a1f2dc] sm:w-auto"
-              )}
-            >
-              Browse apps <ArrowRight aria-hidden />
-            </Link>
-            <Link
-              href="/download"
-              className={cn(
-                buttonVariants({ size: "lg", variant: "ghost" }),
-                "w-full border border-white/30 text-white hover:bg-white/10 hover:text-white sm:w-auto"
-              )}
-            >
-              <Download aria-hidden />
-              Get the installer
-            </Link>
-          </div>
-        </div>
-        <HomeIllustration />
-      </section>
-      <div className="mb-5 mt-10 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-tight">
-          Explore the community
-        </h2>
-        <a
-          href={siteConfig.links.github}
-          className="flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-        >
-          GitHub <ArrowUpRight aria-hidden className="size-4" />
-        </a>
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {resources.map(({ title, href, Icon, description }) => (
-          <Link className="surface-link group" key={href} href={href}>
-            <div className="flex items-center justify-between">
-              <span className="grid size-11 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-                <Icon aria-hidden className="size-5" />
-              </span>
-              <ArrowRight
-                aria-hidden
-                className="size-5 text-muted-foreground group-hover:text-primary"
-              />
-            </div>
-            <h3 className="mb-2 mt-5 text-lg font-bold">{title}</h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {description}
+    <main className="overflow-hidden">
+      <div className="container">
+        <section className="relative grid items-center gap-8 pb-10 pt-12 lg:grid-cols-[.96fr_1.04fr] lg:gap-0 lg:py-14">
+          <div className="relative z-10 mx-auto max-w-[620px] text-center lg:mx-0 lg:text-left">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/[.08] px-3 py-1.5 text-xs font-bold tracking-wide text-primary">
+              <UsersRound className="size-4" aria-hidden />
+              Built by the community
             </p>
-          </Link>
-        ))}
-      </div>
-      <aside className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-muted p-5 text-center text-sm">
-        <Heart aria-hidden className="size-4 text-primary" />
-        Donations help keep the store running.
-        <a
-          className="font-semibold text-primary underline underline-offset-4"
-          href="https://paypal.me/dominicvonk"
-          target="_blank"
-          rel="noreferrer"
+            <h1 className="text-[clamp(2rem,9.5vw,5rem)] font-extrabold leading-[1.06] tracking-[-.051em] [word-spacing:.04em] lg:text-[clamp(3.3rem,5.35vw,4.7rem)]">
+              Smarter homes.
+              <br />
+              <span className="text-spectrum">Built together.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-[510px] text-pretty leading-[1.65] text-muted-foreground sm:text-lg lg:mx-0 lg:pr-2">
+              Explore community apps, build custom dashboards and connect Homey
+              to your favorite AI tools.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+              <Button
+                asChild
+                size="lg"
+                className="max-sm:px-4 max-[365px]:px-2.5"
+              >
+                <Link href="/store">
+                  Explore apps <ArrowRight />
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                asChild
+                className="max-sm:px-4 max-[365px]:px-2.5"
+              >
+                <a
+                  href={siteConfig.links.discord}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <Icons.discord className="!size-5" /> Join Discord
+                </a>
+              </Button>
+            </div>
+          </div>
+          <HomeIllustration />
+        </section>
+        <section
+          aria-label="Explore Homey Community Space"
+          className="relative grid gap-4 md:grid-cols-3 lg:gap-5"
         >
-          Donate via PayPal
-        </a>
-      </aside>
+          {destinations.map(({ href, title, description, Icon, type }) => (
+            <Link
+              className={"portal group portal-" + type}
+              href={href}
+              key={href}
+            >
+              <PortalArt type={type} />
+              <div className="relative z-10">
+                <span className="portal-icon">
+                  <Icon className="size-6" />
+                </span>
+                <h2 className="mt-5 text-2xl font-extrabold">{title}</h2>
+                <p className="mt-2 max-w-[64%] text-pretty text-sm leading-6 text-muted-foreground">
+                  {description}
+                </p>
+              </div>
+              <ArrowUpRight
+                aria-hidden
+                className="absolute right-4 top-4 size-5 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
+              />
+            </Link>
+          ))}
+        </section>
+        <LatestApps />
+        <aside className="mt-14 flex flex-wrap items-center justify-between gap-6 rounded-3xl border bg-gradient-to-r from-secondary to-card p-7 md:p-10">
+          <div>
+            <h2 className="section-title">Help shape the community</h2>
+            <p className="mt-2 text-muted-foreground">
+              Suggest a feature, share your app or help cover hosting costs.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" asChild>
+              <Link href="/roadmap">
+                Community <ArrowRight />
+              </Link>
+            </Button>
+            <Button asChild>
+              <a
+                href="https://paypal.me/dominicvonk"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Heart />
+                Donate
+              </a>
+            </Button>
+          </div>
+        </aside>
+      </div>
     </main>
   )
 }

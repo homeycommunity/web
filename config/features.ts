@@ -1,22 +1,7 @@
 export const features = [
-  {
-    done: true,
-    doing: false,
-    feature: 'Create the login system with to allow users to login into the store with their Homey community account',
-  },
-  {
-    done: false,
-    doing: true,
-    feature: 'Create the app submission system to allow developers to submit their apps to the store',
-  },
-  {
-    done: false,
-    doing: false,
-    feature: 'Create the web store implementation to allow users to download apps from the store',
-  },
-  {
-    done: false,
-    doing: false,
-    feature: 'Create the homey app store implementation to allow users to download apps from the store',
-  }
+  { feature: "Discover apps and browse Flow cards", href: "/store" },
+  { feature: "Install the Community Store on Homey", href: "/download" },
+  { feature: "Design custom dashboards for your rooms", href: "/dashboards" },
+  { feature: "Connect an AI assistant to a Flow", href: "/mcp" },
+  { feature: "Build integrations with the API", href: "/docs/api" },
 ]

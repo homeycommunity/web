@@ -65,10 +65,15 @@ export default async function HomeysPage() {
       </div>
       <div className="grid gap-4">
         {homeys.map((homey) => (
-          <Card key={homey.homeyId} className="p-6">
+          <Card
+            key={homey.homeyId}
+            className="sheet bg-gradient-to-br from-secondary to-card"
+          >
             <div className="flex items-start justify-between">
               <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
-                <h2 className="text-xl font-semibold">{homey.name}</h2>
+                <h2 className="text-xl font-semibold">
+                  {homey.name || homey.homeyId}
+                </h2>
                 <div className="space-y-2">
                   <ConnectionStatus
                     label="Direct URL"
@@ -89,7 +94,9 @@ export default async function HomeysPage() {
               <Button variant="ghost" size="icon" asChild>
                 <Link href={`/control/homeys/${homey.homeyId}`}>
                   <ArrowRight className="size-4" />
-                  <span className="sr-only">View Homey details</span>
+                  <span className="sr-only">
+                    View {homey.name || homey.homeyId} details
+                  </span>
                 </Link>
               </Button>
             </div>

@@ -7,6 +7,7 @@ import { siteConfig } from "@/config/site"
 import { fontSans } from "@/lib/fonts"
 import { cn } from "@/lib/utils"
 import { Toaster } from "@/components/ui/sonner"
+import { Brand } from "@/components/brand"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
 
@@ -19,8 +20,7 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon-16x16.png",
+    icon: "/mark.svg",
     apple: "/apple-touch-icon.png",
   },
 }
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "white" },
-    { media: "(prefers-color-scheme: dark)", color: "black" },
+    { media: "(prefers-color-scheme: dark)", color: "#090b14" },
   ],
 }
 
@@ -43,13 +43,13 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <head />
         <body
           className={cn(
-            "min-h-screen bg-background font-sans antialiased",
+            "min-h-screen bg-background antialiased",
             fontSans.variable
           )}
         >
           <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            defaultTheme="dark"
             enableSystem
             disableTransitionOnChange
           >
@@ -69,15 +69,23 @@ export default function RootLayout({ children }: RootLayoutProps) {
                 >
                   {children}
                 </div>
-                <footer className="mt-8 border-t bg-card">
+                <footer className="mt-16 border-t bg-card/40">
                   <div className="container flex flex-wrap items-center justify-between gap-5 py-8 text-sm">
-                    <Link className="font-bold tracking-tight" href="/">
-                      {siteConfig.name}
-                    </Link>
+                    <Brand />
                     <nav
                       aria-label="Footer"
+
                       className="flex flex-wrap gap-x-6 gap-y-3 text-muted-foreground"
                     >
+                      <Link className="hover:text-primary" href="/download">
+                        Installer
+                      </Link>
+                      <Link className="hover:text-primary" href="/flows">
+                        Flow Studio
+                      </Link>
+                      <Link className="hover:text-primary" href="/mcp">
+                        MCP
+                      </Link>
                       <Link className="hover:text-primary" href="/roadmap">
                         Roadmap
                       </Link>
